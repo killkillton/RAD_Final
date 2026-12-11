@@ -1,0 +1,21 @@
+# Course templates and root working copies (keep local root untouched)
+/RAD_Sem01_2627_*
+/TeamF1_*
+
+# .NET / Visual Studio / EF Core / SQLite
+bin/
+obj/
+.vs/
+*.user
+*.suo
+*.db
+*.db-shm
+*.db-wal
+*.sqlite
+TestResults/
+*.tmp
+~$*
+
+# OS
+.DS_Store
+Thumbs.db
