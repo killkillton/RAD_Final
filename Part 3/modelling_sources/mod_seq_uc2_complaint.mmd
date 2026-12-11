@@ -1,0 +1,16 @@
+sequenceDiagram
+    actor OfficeStaff
+    participant View as Staff/Complaints
+    participant Ctrl as StaffController
+    participant DB as AppDbContext
+    participant CmpSvc as ComplaintService
+    participant State as OrderStateService
+
+    OfficeStaff->>View: Click Approve & Refund with decision note
+    View->>Ctrl: POST /Staff/DecideComplaint(id, approve=true, note)
+    Ctrl->>DB: Load Complaint, Order, Payment, StaffAccount
+    Ctrl->>CmpSvc: Approve(complaint, reviewer, payment, now, note)
+    CmpSvc-->>Ctrl: Refund (Processed), Payment=Refunded, Complaint=Approved
+    Ctrl->>State: Transition(order, OrderState.Refunded)
+    Ctrl->>DB: Add(refund) & SaveChangesAsync()
+    Ctrl-->>OfficeStaff: Redirect to Staff/Complaints (Success banner)

@@ -1,0 +1,45 @@
+digraph PackageDiagram {
+    graph [rankdir=TB, fontname="Segoe UI", fontsize=11, pad="0.25", nodesep="0.45", ranksep="0.55"];
+    node [shape=tab, fontname="Segoe UI", fontsize=10, style=filled];
+    edge [fontname="Segoe UI", fontsize=8.5, style=dashed, color="#4A5568"];
+
+    subgraph cluster_sln {
+        label="SaigonBite.sln (.NET 8 ASP.NET Core MVC + xUnit)";
+        style=rounded; color="#334155";
+
+        subgraph cluster_web {
+            label="SaigonBite.Web";
+            style=filled; color="#64748B"; fillcolor="#F8FAFC";
+
+            P_Views       [fillcolor="#DBEAFE", label="SaigonBite.Web.Views\n(Razor Pages + Bootstrap 5 EN/VN)"];
+            P_ViewModels  [fillcolor="#DBEAFE", label="SaigonBite.Web.ViewModels\n(AppViewModels, AdminReportsViewModels)"];
+            P_Controllers [fillcolor="#FEF3C7", label="SaigonBite.Web.Controllers\n(Home, Account, Menu, Orders, Staff, Admin, Reports)"];
+            P_Services    [fillcolor="#DCFCE7", label="SaigonBite.Web.Services\n(Pricing, OrderState, Payment, Complaint, Seeder)"];
+            P_Domain      [fillcolor="#DCFCE7", label="SaigonBite.Web.Domain\n(16 Entities, 17+ Enums, BusinessRules, Reports)"];
+            P_Repos       [fillcolor="#EDE9FE", label="SaigonBite.Web.Repositories\n(IRepository<T>, MenuRepository, OrderRepository)"];
+            P_Data        [fillcolor="#EDE9FE", label="SaigonBite.Web.Data\n(AppDbContext - EF Core Code-First)"];
+        }
+
+        P_Tests [fillcolor="#FCE7F3", label="SaigonBite.Tests\n(xUnit PostConditionTests: T-01..T-40)"];
+    }
+
+    P_DB [shape=cylinder, fillcolor="#F1F5F9", label="Database\nSQLite (Dev) / SQL Server (SaigonBiteDb)"];
+
+    P_Views       -> P_ViewModels  [label="<<use>>"];
+    P_Views       -> P_Controllers [label="<<bind/post>>"];
+    P_Controllers -> P_ViewModels  [label="<<use>>"];
+    P_Controllers -> P_Services    [label="<<call>>"];
+    P_Controllers -> P_Domain      [label="<<use>>"];
+    P_Controllers -> P_Repos       [label="<<query>>"];
+    P_Controllers -> P_Data        [label="<<use>>"];
+    P_Services    -> P_Domain      [label="<<operate on>>"];
+    P_Services    -> P_Data        [label="<<seed>>"];
+    P_Repos       -> P_Data        [label="<<DbContext>>"];
+    P_Repos       -> P_Domain      [label="<<return>>"];
+    P_Data        -> P_Domain      [label="<<map entities>>"];
+    P_Data        -> P_DB          [label="<<EF Core>>"];
+    P_Tests       -> P_Controllers [label="<<verify>>"];
+    P_Tests       -> P_Services    [label="<<verify>>"];
+    P_Tests       -> P_Domain      [label="<<verify>>"];
+    P_Tests       -> P_Data        [label="<<InMemory/SQLite>>"];
+}

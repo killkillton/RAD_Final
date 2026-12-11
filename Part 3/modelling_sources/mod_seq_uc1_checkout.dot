@@ -1,0 +1,20 @@
+digraph ModSeqUC1Checkout {
+    graph [rankdir=TB, fontname="Segoe UI", fontsize=10, pad="0.25", nodesep="0.3", ranksep="0.45"];
+    node [shape=box, style=filled, fontname="Segoe UI", fontsize=9.5];
+    edge [fontname="Segoe UI", fontsize=8.5, color="#334155"];
+
+    A [fillcolor="#EFF6FF", label="1. Customer\n(CheckoutView)"];
+    B [fillcolor="#FEF3C7", label="2. OrdersController\nCheckout(addressId, itemIds[], qty[], method, voucherCode, hubId)"];
+    C [fillcolor="#EDE9FE", label="3. AppDbContext\nLoad Address, eligible HubMenuItems (<=10km), Voucher, activeCount"];
+    D [fillcolor="#DCFCE7", label="4. PricingService.Quote(...)\nHaversine fee, min 50k, 15% QuietHubDiscount, VoucherDiscount"];
+    E [fillcolor="#DCFCE7", label="5. OrderStateService.Transition(order, Pending)\nGuard Draft -> Pending & set PlacedAt"];
+    F [fillcolor="#DCFCE7", label="6. PaymentService.PayAsync(method, total)\n-> IPaymentStrategy (MoMo/VnPay/Card/PayPal/Cod)"];
+    G [fillcolor="#EDE9FE", label="7. AppDbContext.SaveChangesAsync()\nCommit Transaction & Redirect to Orders/Details"];
+
+    A -> B [label="POST /Orders/Checkout"];
+    B -> C [label="EF Core queries"];
+    C -> D [label="eligible hub + distanceKm"];
+    D -> E [label="PriceQuote"];
+    E -> F [label="Order in Pending"];
+    F -> G [label="PaymentResult (Paid / CodPending)"];
+}

@@ -1,0 +1,31 @@
+flowchart TB
+    subgraph SaigonBite.sln
+        subgraph SaigonBite.Web
+            Views["Views (Razor + Bootstrap 5 EN/VN)"]
+            ViewModels["ViewModels"]
+            Controllers["Controllers (UC1..UC6)"]
+            Services["Services (Pricing, Payment, OrderState, Complaint, Seeder)"]
+            Domain["Domain (16 Entities, Enums, BusinessRules, Reports)"]
+            Repositories["Repositories (EfRepository, MenuRepository, OrderRepository)"]
+            Data["Data (AppDbContext)"]
+        end
+        Tests["SaigonBite.Tests (xUnit T-01..T-40)"]
+    end
+    DB[("SQLite / SQL Server SaigonBiteDb")]
+
+    Views -.-> ViewModels
+    Views -.-> Controllers
+    Controllers -.-> ViewModels
+    Controllers -.-> Services
+    Controllers -.-> Domain
+    Controllers -.-> Repositories
+    Controllers -.-> Data
+    Services -.-> Domain
+    Repositories -.-> Data
+    Repositories -.-> Domain
+    Data -.-> Domain
+    Data -.-> DB
+    Tests -.-> Controllers
+    Tests -.-> Services
+    Tests -.-> Domain
+    Tests -.-> Data

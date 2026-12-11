@@ -1,0 +1,27 @@
+@model IReadOnlyList<Order>
+@{
+    ViewData["Title"] = "Kitchen incoming queue";
+    var hub = ViewBag.Hub as Hub;
+    var activeOrders = (int)(ViewBag.ActiveOrders ?? 0);
+    var selectedState = (OrderState)(ViewBag.SelectedState ?? OrderState.Pending);
+}
+<div class="page-head"><div><div class="eyebrow">UC3-S1_Kitchen_Incoming_Queue</div><h1>Incoming orders</h1><p>@hub?.Name · @hub?.District · Kitchen staff</p></div><a asp-action="Stock" class="btn btn-outline-dark">Stock availability →</a></div>
+<div class="card mb-4"><div class="card-body d-flex flex-wrap justify-content-between align-items-center gap-3"><div><span class="eyebrow">Live hub load</span><div class="h4 mb-0">@activeOrders / @(hub?.CapacityThreshold ?? 15) active orders</div></div><div class="load-track"><span style="width:@Math.Min(100, activeOrders * 100 / Math.Max(1, hub?.CapacityThreshold ?? 15))%"></span></div><span class="status-pill @(activeOrders >= (hub?.CapacityThreshold ?? 15) ? "status-preparing" : "status-ready")">@(activeOrders >= (hub?.CapacityThreshold ?? 15) ? "Busy" : "Accepting orders")</span></div></div>
+<div class="d-flex flex-wrap gap-2 mb-3">@foreach(var state in new[] { OrderState.Pending, OrderState.Confirmed, OrderState.Preparing, OrderState.Ready }){<a class="brand-chip @(state == selectedState ? "active" : "")" asp-action="Index" asp-route-state="@state">@state</a>}</div>
+@if (!Model.Any()) { <div class="card"><div class="card-body text-center py-5"><div class="food-thumb mx-auto mb-3" style="max-width:100px">🍲</div><h2 class="h5">All caught up</h2><p class="text-muted mb-0">No @selectedState.ToString().ToLowerInvariant() orders right now.</p></div></div> }
+else { <div class="row g-3">
+@foreach(var order in Model) {
+    <div class="col-xl-6"><article class="card"><div class="card-body">
+        <div class="d-flex justify-content-between"><div><strong>@order.OrderNo</strong><div class="small text-muted">@order.Customer?.FullName · @order.PlacedAt?.ToLocalTime().ToString("HH:mm")</div></div><span class="status-pill status-@order.State.ToString().ToLowerInvariant()">@order.State</span></div>
+        <ul class="list-unstyled my-3 small">@foreach(var line in order.Lines){<li class="py-1"><strong>@line.Quantity×</strong> @line.MenuItem?.NameEn @if(!string.IsNullOrWhiteSpace(line.Note)){<span class="text-muted">· @line.Note</span>}</li>}</ul>
+        <div class="d-flex flex-wrap gap-2">
+            @if(order.State == OrderState.Pending) {
+                <form asp-action="Advance" method="post"><input type="hidden" name="id" value="@order.OrderId" /><input type="hidden" name="state" value="Confirmed" /><button class="btn btn-coral btn-sm">Confirm</button></form>
+                <form asp-action="Advance" method="post" class="d-flex gap-1"><input type="hidden" name="id" value="@order.OrderId" /><input type="hidden" name="state" value="Rejected" /><input class="form-control form-control-sm" name="reason" placeholder="Reject reason" required /><button class="btn btn-outline-danger btn-sm">Reject</button></form>
+            }
+            @if(order.State == OrderState.Confirmed){<form asp-action="Advance" method="post"><input type="hidden" name="id" value="@order.OrderId" /><input type="hidden" name="state" value="Preparing" /><button class="btn btn-coral btn-sm">Start preparing</button></form>}
+            @if(order.State == OrderState.Preparing){<form asp-action="Advance" method="post"><input type="hidden" name="id" value="@order.OrderId" /><input type="hidden" name="state" value="Ready" /><button class="btn btn-coral btn-sm">Mark ready</button></form>}
+        </div>
+    </div></article></div>
+}
+</div> }

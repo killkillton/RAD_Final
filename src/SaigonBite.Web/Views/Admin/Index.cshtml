@@ -1,0 +1,138 @@
+@model AdminMasterViewModel
+@{
+    ViewData["Title"] = "Admin master";
+    var sections = new[] { ("hubs", "Hubs"), ("brands", "Brands"), ("menu", "Menu items"), ("assignments", "Hub assignment"), ("vouchers", "Vouchers"), ("staff", "Staff"), ("customers", "Customers") };
+    var editing = Model.IsEditing;
+}
+<style>
+    #admin-shell{display:grid;grid-template-columns:220px minmax(0,1fr);gap:1.5rem;align-items:start}
+    #admin-sidebar{position:sticky;top:1rem}#admin-sidebar .nav-link{color:#394150;border-radius:.65rem;padding:.7rem .85rem}
+    #admin-sidebar .nav-link.active{background:#b91c1c;color:#fff;font-weight:600}
+    #admin-content{min-width:0}.admin-card{border:1px solid #e6e8ec;border-radius:1rem;background:#fff;box-shadow:0 6px 24px #1720330b}
+    #admin-editor{--bs-offcanvas-width:min(560px,100vw)}#admin-editor .offcanvas-body{overflow-y:auto}
+    .admin-card-header{padding:1.1rem 1.25rem;border-bottom:1px solid #edf0f3}.admin-card-body{padding:1.25rem}
+    @@media(max-width:767px){#admin-shell{grid-template-columns:1fr}#admin-sidebar{position:static}#admin-sidebar .nav{display:flex;flex-wrap:nowrap;overflow-x:auto}}
+</style>
+<div class="d-flex flex-wrap justify-content-between align-items-end mb-4 gap-3">
+    <div><p class="text-uppercase small fw-semibold text-danger mb-1">UC5-S1_Admin_Master_CRUD · Operations workspace</p><h1 class="h2 mb-0">Admin master data</h1></div>
+    <span class="badge rounded-pill text-bg-light border">Secure · Admin only</span>
+</div>
+@if (TempData["AdminMessage"] is string message) { <div class="alert alert-success">@message</div> }
+<div id="admin-shell">
+    <aside id="admin-sidebar" class="admin-card p-3" aria-label="Master data sections">
+        <div class="small text-uppercase text-muted fw-semibold px-2 mb-2">Manage</div>
+        <nav class="nav nav-pills flex-column">
+            @foreach (var menuSection in sections) { <a class="nav-link @(Model.Section == menuSection.Item1 ? "active" : "")" asp-action="Index" asp-route-section="@menuSection.Item1">@menuSection.Item2</a> }
+        </nav>
+    </aside>
+    <section id="admin-content">
+        <div class="d-flex justify-content-between align-items-center mb-3">
+            <div><h2 class="h4 mb-1">@Model.SectionTitle</h2><p class="text-muted small mb-0">Review and maintain SaigonBite master records.</p></div>
+            <button class="btn btn-danger" type="button" data-bs-toggle="offcanvas" data-bs-target="#admin-editor">＋ New record</button>
+        </div>
+        <div class="toolbar d-flex flex-wrap gap-2"><input id="record-search" class="form-control flex-grow-1" type="search" placeholder="Search @Model.SectionTitle..." aria-label="Search records" style="min-width:220px"/><select id="record-status" class="form-select" aria-label="Filter by status" style="max-width:180px"><option value="">All statuses</option>@foreach(var status in Model.Rows.Select(x=>x.Status).Distinct().OrderBy(x=>x)){<option value="@status">@status</option>}</select></div>
+        <div class="offcanvas offcanvas-end" tabindex="-1" id="admin-editor" aria-labelledby="admin-editor-title">
+          <div class="offcanvas-header"><div><div class="eyebrow">AdminFormView</div><h2 class="h5 mb-0" id="admin-editor-title">@(editing ? "Edit record" : "Create record")</h2></div><button type="button" class="btn-close" data-bs-dismiss="offcanvas" aria-label="Close"></button></div>
+          <div class="offcanvas-body">
+        <div class="admin-card mb-4">
+            <div class="admin-card-header d-flex justify-content-between align-items-center"><h3 class="h6 mb-0">@(editing ? "Edit record" : "Create record")</h3><span class="small text-muted">@(editing ? $"Record #{Model.Input.Id}" : "Required fields marked by *")</span></div>
+            <div class="admin-card-body">
+                <form asp-action="Save" method="post" id="admin-form-view">
+                    <input asp-for="Input.Section" type="hidden" value="@Model.Section" />
+                    <input asp-for="Input.Id" type="hidden" />
+                    <div asp-validation-summary="All" class="alert alert-danger py-2"></div>
+                    <div class="row g-3">
+                    @switch (Model.Section)
+                    {
+                        case "hubs":
+                            <div class="col-md-6"><label asp-for="Input.Name" class="form-label">Hub name *</label><input asp-for="Input.Name" class="form-control" /></div>
+                            <div class="col-md-6"><label asp-for="Input.District" class="form-label">District *</label><input asp-for="Input.District" class="form-control" /></div>
+                            <div class="col-12"><label asp-for="Input.Street" class="form-label">Street address *</label><input asp-for="Input.Street" class="form-control" /></div>
+                            <div class="col-md-3"><label asp-for="Input.Latitude" class="form-label">Latitude</label><input asp-for="Input.Latitude" class="form-control" type="number" step="any" /></div>
+                            <div class="col-md-3"><label asp-for="Input.Longitude" class="form-label">Longitude</label><input asp-for="Input.Longitude" class="form-control" type="number" step="any" /></div>
+                            <div class="col-md-2"><label asp-for="Input.CapacityThreshold" class="form-label">Capacity</label><input asp-for="Input.CapacityThreshold" class="form-control" /></div>
+                            <div class="col-md-2"><label asp-for="Input.OpenTime" class="form-label">Opens</label><input asp-for="Input.OpenTime" class="form-control" type="time" /></div>
+                            <div class="col-md-2"><label asp-for="Input.CloseTime" class="form-label">Closes</label><input asp-for="Input.CloseTime" class="form-control" type="time" /></div>
+                            <div class="col-md-4"><label class="form-label">Status</label><select asp-for="Input.HubStatus" asp-items="Html.GetEnumSelectList<HubStatus>()" class="form-select"></select></div>
+                            break;
+                        case "brands":
+                            <div class="col-md-4"><label asp-for="Input.NameEn" class="form-label">Brand name (EN) *</label><input asp-for="Input.NameEn" class="form-control" /></div>
+                            <div class="col-md-4"><label asp-for="Input.NameVi" class="form-label">Brand name (VI) *</label><input asp-for="Input.NameVi" class="form-control" /></div>
+                            <div class="col-md-4"><label asp-for="Input.Cuisine" class="form-label">Cuisine *</label><input asp-for="Input.Cuisine" class="form-control" /></div>
+                            <div class="col-md-4"><label class="form-label">Status</label><select asp-for="Input.AccountStatus" asp-items="Html.GetEnumSelectList<AccountStatus>()" class="form-select"></select></div>
+                            break;
+                        case "menu":
+                            <div class="col-md-4"><label class="form-label">Brand *</label><select asp-for="Input.HubId" class="form-select"><option value="">Select a brand</option>@foreach (var brand in Model.Brands){<option value="@brand.BrandId">@brand.NameEn</option>}</select></div>
+                            <div class="col-md-4"><label asp-for="Input.ItemNameEn" class="form-label">Item name (EN) *</label><input asp-for="Input.ItemNameEn" class="form-control" /></div>
+                            <div class="col-md-4"><label asp-for="Input.ItemNameVi" class="form-label">Item name (VI) *</label><input asp-for="Input.ItemNameVi" class="form-control" /></div>
+                            <div class="col-12"><label asp-for="Input.DescriptionEn" class="form-label">Description (EN) *</label><textarea asp-for="Input.DescriptionEn" class="form-control" rows="2"></textarea></div>
+                            <div class="col-12"><label asp-for="Input.DescriptionVi" class="form-label">Description (VI) *</label><textarea asp-for="Input.DescriptionVi" class="form-control" rows="2"></textarea></div>
+                            <div class="col-md-4"><label asp-for="Input.Price" class="form-label">Price (VND)</label><input asp-for="Input.Price" class="form-control" type="number" min="0" step="1000" /></div>
+                            <div class="col-md-4"><label class="form-label">Status</label><select asp-for="Input.AccountStatus" asp-items="Html.GetEnumSelectList<AccountStatus>()" class="form-select"></select></div>
+                            break;
+                        case "assignments":
+                            <div class="col-md-5"><label class="form-label">Hub *</label><select asp-for="Input.HubId" class="form-select"><option value="">Select a hub</option>@foreach(var hub in Model.Hubs){<option value="@hub.HubId">@hub.Name</option>}</select></div>
+                            <div class="col-md-5"><label class="form-label">Menu item *</label><select asp-for="Input.MenuItemId" class="form-select"><option value="">Select a menu item</option>@foreach(var item in Model.MenuItems){<option value="@item.MenuItemId">@item.NameEn</option>}</select></div>
+                            <div class="col-md-4"><label class="form-label">Availability</label><select asp-for="Input.Availability" asp-items="Html.GetEnumSelectList<Availability>()" class="form-select"></select></div>
+                            <div class="col-12 small text-muted">Save creates the hub-to-menu assignment or updates availability for an existing pair.</div>
+                            break;
+                        case "vouchers":
+                            <div class="col-md-4"><label asp-for="Input.Code" class="form-label">Voucher code *</label><input asp-for="Input.Code" class="form-control" /></div>
+                            <div class="col-md-4"><label class="form-label">Discount type</label><select asp-for="Input.DiscountType" asp-items="Html.GetEnumSelectList<DiscountType>()" class="form-select"></select></div>
+                            <div class="col-md-4"><label asp-for="Input.DiscountValue" class="form-label">Discount value</label><input asp-for="Input.DiscountValue" class="form-control" type="number" min="0" step="any" /></div>
+                            <div class="col-md-4"><label asp-for="Input.MaxDiscount" class="form-label">Max discount (optional)</label><input asp-for="Input.MaxDiscount" class="form-control" type="number" min="0" step="any" /></div>
+                            <div class="col-md-4"><label asp-for="Input.MinSpend" class="form-label">Minimum spend</label><input asp-for="Input.MinSpend" class="form-control" type="number" min="0" step="any" /></div>
+                            <div class="col-md-4"><label class="form-label">Status</label><select asp-for="Input.VoucherStatus" asp-items="Html.GetEnumSelectList<VoucherStatus>()" class="form-select"></select></div>
+                            <div class="col-md-4"><label asp-for="Input.StartDate" class="form-label">Start date</label><input asp-for="Input.StartDate" class="form-control" type="date" /></div>
+                            <div class="col-md-4"><label asp-for="Input.ExpiryDate" class="form-label">Expiry date</label><input asp-for="Input.ExpiryDate" class="form-control" type="date" /></div>
+                            break;
+                        case "staff":
+                            <div class="col-md-4"><label asp-for="Input.FullName" class="form-label">Full name *</label><input asp-for="Input.FullName" class="form-control" /></div>
+                            <div class="col-md-4"><label asp-for="Input.Username" class="form-label">Username *</label><input asp-for="Input.Username" class="form-control" /></div>
+                            <div class="col-md-4"><label asp-for="Input.Password" class="form-label">@(editing ? "New password (optional)" : "Password *")</label><input asp-for="Input.Password" class="form-control" autocomplete="new-password" /></div>
+                            <div class="col-md-4"><label class="form-label">Role</label><select asp-for="Input.Role" asp-items="Html.GetEnumSelectList<StaffRole>()" class="form-select"></select></div>
+                            <div class="col-md-4"><label class="form-label">Assigned hub</label><select asp-for="Input.StaffHubId" class="form-select"><option value="">No hub</option>@foreach(var hub in Model.Hubs){<option value="@hub.HubId">@hub.Name</option>}</select></div>
+                            <div class="col-md-4"><label class="form-label">Status</label><select asp-for="Input.AccountStatus" asp-items="Html.GetEnumSelectList<AccountStatus>()" class="form-select"></select></div>
+                            break;
+                        case "customers":
+                            <div class="col-md-4"><label asp-for="Input.FullName" class="form-label">Full name *</label><input asp-for="Input.FullName" class="form-control" /></div>
+                            <div class="col-md-4"><label asp-for="Input.Email" class="form-label">Email *</label><input asp-for="Input.Email" class="form-control" type="email" /></div>
+                            <div class="col-md-4"><label asp-for="Input.Password" class="form-label">@(editing ? "New password (optional)" : "Password *")</label><input asp-for="Input.Password" class="form-control" autocomplete="new-password" /></div>
+                            @if(!editing){<div class="col-md-4"><label class="form-label">Customer type</label><select asp-for="Input.CustomerType" asp-items="Html.GetEnumSelectList<CustomerType>()" class="form-select"></select></div>}
+                            @if(Model.Input.CustomerType == CustomerType.Tourist){<div class="col-md-4"><label asp-for="Input.PassportNumber" class="form-label">Passport number *</label><input asp-for="Input.PassportNumber" class="form-control" /></div><div class="col-md-4"><label asp-for="Input.Nationality" class="form-label">Nationality *</label><input asp-for="Input.Nationality" class="form-control" /></div>}
+                            else{<div class="col-md-4"><label asp-for="Input.MobileNumber" class="form-label">Mobile number *</label><input asp-for="Input.MobileNumber" class="form-control" /></div>}
+                            <div class="col-md-4"><label class="form-label">Language</label><select asp-for="Input.Language" asp-items="Html.GetEnumSelectList<Language>()" class="form-select"></select></div>
+                            <div class="col-md-4"><label class="form-label">Status</label><select asp-for="Input.AccountStatus" asp-items="Html.GetEnumSelectList<AccountStatus>()" class="form-select"></select></div>
+                            break;
+                    }
+                    </div>
+                    <div class="d-flex gap-2 mt-4"><button class="btn btn-danger">@(editing ? "Save changes" : "Create record")</button>@if(editing){<a class="btn btn-outline-secondary" asp-action="Index" asp-route-section="@Model.Section">Cancel</a>}</div>
+                </form>
+            </div>
+        </div>
+          </div>
+        </div>
+        <div class="admin-card">
+            <div class="admin-card-header d-flex justify-content-between"><h3 class="h6 mb-0">Records</h3><span class="small text-muted">@Model.Rows.Count item(s)</span></div>
+            <div class="table-responsive"><table class="table table-hover align-middle mb-0"><thead class="table-light"><tr><th>Record</th><th>Details</th><th>Status</th><th class="text-end">Actions</th></tr></thead><tbody>
+            @if(Model.Rows.Count == 0){<tr><td colspan="4" class="text-center text-muted py-4">No records yet. Use the form above to add one.</td></tr>}
+            @foreach(var row in Model.Rows){
+                <tr data-record-row data-status="@row.Status"><td class="fw-semibold">@row.Title</td><td class="text-muted">@row.Detail</td><td><span class="badge text-bg-light border">@row.Status</span></td><td class="text-end text-nowrap">
+                    @if(Model.Section != "assignments"){<a class="btn btn-sm btn-outline-primary" asp-action="Index" asp-route-section="@Model.Section" asp-route-id="@row.Id">Edit</a>}
+                    else{<a class="btn btn-sm btn-outline-primary" asp-action="Index" asp-route-section="@Model.Section" asp-route-hubId="@row.HubId" asp-route-menuItemId="@row.MenuItemId">Edit</a>}
+                    <form asp-action="Delete" method="post" class="d-inline" onsubmit="return confirm('Delete this record?')"><input type="hidden" name="section" value="@Model.Section" /><input type="hidden" name="id" value="@row.Id" /><input type="hidden" name="hubId" value="@row.HubId" /><input type="hidden" name="menuItemId" value="@row.MenuItemId" /><button class="btn btn-sm btn-outline-danger">Delete</button></form>
+                </td></tr>
+            }
+            </tbody></table></div>
+        </div>
+        @section Scripts {
+            <script>
+                const editor=document.getElementById("admin-editor");
+                if(@(editing || !ViewData.ModelState.IsValid ? "true" : "false")) bootstrap.Offcanvas.getOrCreateInstance(editor).show();
+                const search=document.getElementById("record-search"), status=document.getElementById("record-status");
+                function filterRows(){const query=search.value.trim().toLowerCase();document.querySelectorAll("[data-record-row]").forEach(row=>{row.hidden=!row.innerText.toLowerCase().includes(query)||(status.value&&row.dataset.status!==status.value);});}
+                search.addEventListener("input",filterRows);status.addEventListener("change",filterRows);
+            </script>
+        }
+    </section>
+</div>

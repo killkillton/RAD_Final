@@ -1,0 +1,43 @@
+@model IReadOnlyList<MenuItem>
+@{
+    ViewData["Title"] = "Browse the menu";
+    var hubs = ViewBag.Hubs as IEnumerable<Hub> ?? [];
+    var brands = ViewBag.Brands as IEnumerable<Brand> ?? [];
+    var hub = ViewBag.SelectedHub as Hub;
+    var selectedHubId = ViewBag.SelectedHubId as int?;
+    var selectedBrandId = ViewBag.SelectedBrandId as int?;
+    var stock = ViewBag.Stock as Dictionary<int, Availability> ?? [];
+    var activeOrders = (int)(ViewBag.ActiveOrders ?? 0);
+    var status = hub?.Status == HubStatus.Closed ? HubStatus.Closed : activeOrders >= (hub?.CapacityThreshold ?? 15) ? HubStatus.Busy : HubStatus.Open;
+    var vi = Context.Request.Query["lang"] == "VN" || Context.Request.Cookies["SaigonBite.Lang"] == "VN";
+}
+<div class="page-head"><div><div class="eyebrow">UC1-S2_Browse_Hub_Menu</div><h1>@(vi ? "Món ngon gần bạn" : "Find your Saigon favorite")</h1><p>@(vi ? "Khám phá bếp ảo địa phương, giao tận cửa." : "Discover local virtual kitchens, delivered to your door.")</p></div><div class="language-switch"><a class="@(vi ? "" : "active")" href="?lang=EN">EN</a><span></span><a class="@(vi ? "active" : "")" href="?lang=VN">VN</a></div></div>
+<div class="card mb-4"><div class="card-body d-flex flex-wrap justify-content-between align-items-center gap-3">
+    <div><div class="eyebrow">Your delivery hub</div><h2 class="h5 mb-1">@(hub?.Name ?? "SaigonBite · Bến Thành")</h2><div class="text-muted small">@(hub?.District ?? "District 1") · @(hub?.OpenTime.ToString("HH:mm") ?? "08:00")–@(hub?.CloseTime.ToString("HH:mm") ?? "22:00")</div></div>
+    <div class="d-flex align-items-center gap-3"><span class="status-pill @(status == HubStatus.Closed ? "status-failed" : status == HubStatus.Busy ? "status-preparing" : "status-ready")">● @status · @activeOrders / @(hub?.CapacityThreshold ?? 15) active</span>
+        <form method="get" class="d-flex gap-2"><select class="form-select" name="hubId" aria-label="Select delivery hub" onchange="this.form.submit()">@foreach (var item in hubs){<option value="@item.HubId" selected="@(selectedHubId == item.HubId)">@item.Name</option>}</select></form>
+    </div>
+</div></div>
+<div class="d-flex flex-wrap gap-2 mb-4"><a class="brand-chip @(selectedBrandId is null ? "active" : "")" asp-action="Index" asp-route-hubId="@selectedHubId">All kitchens</a>
+    @foreach(var brand in brands){<a class="brand-chip @(selectedBrandId == brand.BrandId ? "active" : "")" asp-action="Index" asp-route-hubId="@selectedHubId" asp-route-brandId="@brand.BrandId">@(vi ? brand.NameVi : brand.NameEn)</a>}
+</div>
+@if (!Model.Any()) { <div class="card"><div class="card-body text-center py-5"><div class="food-thumb mx-auto mb-3" style="max-width:130px">🍲</div><h2 class="h5">No dishes available at this hub</h2><p class="text-muted">Try another nearby hub or check back later.</p></div></div> }
+else {
+    <div class="row g-3">
+    @foreach (var item in Model) {
+        var soldOut = !stock.TryGetValue(item.MenuItemId, out var availability) || availability == Availability.SoldOut;
+        <div class="col-md-6 col-lg-4"><article class="card h-100"><div class="card-body d-flex flex-column">
+            <div class="food-thumb mb-3">@(item.Brand?.NameEn.Contains("Bánh", StringComparison.OrdinalIgnoreCase) == true ? "🥖" : item.Brand?.NameEn.Contains("Green", StringComparison.OrdinalIgnoreCase) == true ? "🥗" : "🍜")</div>
+            <div class="d-flex justify-content-between align-items-center"><span class="eyebrow">@(vi ? item.Brand?.NameVi : item.Brand?.NameEn)</span><span class="status-pill @(soldOut ? "status-failed" : "status-ready")">@(soldOut ? "Sold Out" : "Available")</span></div>
+            <h2 class="h5 mt-2 mb-1">@(vi ? item.NameVi : item.NameEn)</h2><p class="text-muted small flex-grow-1">@(vi ? item.DescriptionVi : item.DescriptionEn)</p>
+            <div class="d-flex justify-content-between align-items-center"><strong class="price">@item.Price.ToString("N0") ₫</strong><button class="btn btn-coral btn-sm add-to-cart" type="button" data-id="@item.MenuItemId" data-name="@item.NameEn" data-price="@item.Price" disabled="@soldOut">+ Add</button></div>
+        </div></article></div>
+    }
+    </div>
+    <div class="sticky-cart mt-4 d-flex align-items-center justify-content-between"><div><strong><span id="cart-count">0</span> items in your cart</strong><span class="d-block small text-white-50">Your order will be prepared fresh.</span></div><a asp-controller="Orders" asp-action="Checkout" asp-route-hubId="@selectedHubId" class="btn btn-coral">View cart · <span id="cart-total">0</span> ₫ →</a></div>
+}
+@section Scripts { <script>
+    const cartKey="saigonbite-cart";let cart=JSON.parse(localStorage.getItem(cartKey)||"{}");
+    function renderCart(){const rows=Object.values(cart);document.getElementById("cart-count").textContent=rows.reduce((n,x)=>n+x.quantity,0);document.getElementById("cart-total").textContent=rows.reduce((n,x)=>n+x.price*x.quantity,0).toLocaleString("en-US");}
+    document.querySelectorAll(".add-to-cart").forEach(button=>button.addEventListener("click",()=>{const id=button.dataset.id;cart[id]??={id:Number(id),name:button.dataset.name,price:Number(button.dataset.price),quantity:0};cart[id].quantity++;localStorage.setItem(cartKey,JSON.stringify(cart));renderCart();button.textContent="Added ✓";setTimeout(()=>button.textContent="+ Add",900);}));renderCart();
+</script> }

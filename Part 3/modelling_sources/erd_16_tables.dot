@@ -1,0 +1,46 @@
+digraph ERD16Tables {
+    graph [rankdir=LR, fontname="Segoe UI", fontsize=10, pad="0.25", nodesep="0.30", ranksep="0.55"];
+    node [shape=record, fontname="Segoe UI", fontsize=8.5, style=filled, fillcolor="#F8FAFC", color="#475569"];
+    edge [fontname="Segoe UI", fontsize=8, color="#334155"];
+
+    Customers [fillcolor="#EFF6FF", label="{Customers (TPH)|PK CustomerId : INT\lCustomerType : NVARCHAR(20) [Local/Tourist]\lFullName, Email (UQ), PasswordHash\lLanguage, Status, CreatedAt\lMobileNumber / PassportNumber, Nationality\l}"];
+    Addresses [fillcolor="#EFF6FF", label="{Addresses|PK AddressId : INT\lFK CustomerId → Customers\lLabel, Street, Ward, District\lLatitude, Longitude, HotelName, RoomNumber\l}"];
+    Hubs [fillcolor="#F0FDF4", label="{Hubs|PK HubId : INT\lName (UQ), Street, District\lLatitude, Longitude, CapacityThreshold=15\lOpenTime, CloseTime, Status\l}"];
+    StaffAccounts [fillcolor="#F0FDF4", label="{StaffAccounts|PK StaffId : INT\lUsername (UQ), FullName, PasswordHash\lRole (5 roles), FK HubId → Hubs (NULL)\lStatus\l}"];
+    Brands [fillcolor="#FFFBEB", label="{Brands|PK BrandId : INT\lNameEn, NameVi, Cuisine, Status\l}"];
+    MenuItems [fillcolor="#FFFBEB", label="{MenuItems|PK MenuItemId : INT\lFK BrandId → Brands\lNameEn, NameVi, DescriptionEn, DescriptionVi\lPrice, Status\l}"];
+    HubMenuItems [fillcolor="#FFFBEB", label="{HubMenuItems (Assoc)|PK,FK HubId → Hubs\lPK,FK MenuItemId → MenuItems\lAvailability [Available/SoldOut], UpdatedAt\l}"];
+    Vouchers [fillcolor="#FFFBEB", label="{Vouchers|PK VoucherId : INT\lCode (UQ), DiscountType, DiscountValue\lMaxDiscount, MinSpend, StartDate, ExpiryDate, Status\l}"];
+    Orders [fillcolor="#FEF2F2", label="{Orders|PK OrderId : INT\lOrderNo (UQ), State (11 states)\lFK CustomerId, FK HubId, FK AddressId, FK VoucherId?\lSubtotal, QuietHubDiscount, VoucherDiscount,\lDeliveryFee, Total, DistanceKm, Timestamps\l}"];
+    OrderLines [fillcolor="#FEF2F2", label="{OrderLines|PK,FK OrderId → Orders\lPK LineNo : INT\lFK MenuItemId → MenuItems\lQuantity, UnitPrice, Note\l}"];
+    Payments [fillcolor="#F5F3FF", label="{Payments|PK PaymentId : INT\lUQ,FK OrderId → Orders\lMethod (5 channels), Amount, Status, GatewayRef, PaidAt\l}"];
+    Deliveries [fillcolor="#F5F3FF", label="{Deliveries|PK DeliveryId : INT\lFK OrderId → Orders\lFK ShipperId → StaffAccounts\lStatus, AssignedAt, PickedUpAt, CompletedAt, FailureReason\l}"];
+    CashHandovers [fillcolor="#F5F3FF", label="{CashHandovers|PK HandoverId : INT\lUQ,FK DeliveryId → Deliveries\lFK ShipperId → StaffAccounts\lAmount, Status, CollectedAt, HandedOverAt\l}"];
+    Ratings [fillcolor="#ECFDF5", label="{Ratings|PK RatingId : INT\lUQ,FK OrderId → Orders\lFK CustomerId → Customers\lFoodStars, DeliveryStars, Comment, RatedAt\l}"];
+    Complaints [fillcolor="#ECFDF5", label="{Complaints|PK ComplaintId : INT\lUQ,FK OrderId → Orders\lFK CustomerId, FK ReviewedByStaffId?\lReason, Description, PhotoUrl, Status, Timestamps\l}"];
+    Refunds [fillcolor="#ECFDF5", label="{Refunds|PK RefundId : INT\lUQ,FK ComplaintId → Complaints\lFK PaymentId → Payments\lAmount, Status, CreatedAt, ProcessedAt\l}"];
+
+    Customers -> Addresses [label="1..*"];
+    Customers -> Orders [label="1..*"];
+    Customers -> Ratings [label="1..*"];
+    Customers -> Complaints [label="1..*"];
+    Hubs -> StaffAccounts [label="0..*"];
+    Hubs -> HubMenuItems [label="1..*"];
+    Hubs -> Orders [label="1..*"];
+    Brands -> MenuItems [label="1..*"];
+    MenuItems -> HubMenuItems [label="1..*"];
+    MenuItems -> OrderLines [label="1..*"];
+    Addresses -> Orders [label="1..*"];
+    Vouchers -> Orders [label="0..*"];
+    Orders -> OrderLines [label="1..*"];
+    Orders -> Payments [label="1..1"];
+    Orders -> Deliveries [label="0..*"];
+    Orders -> Ratings [label="0..1"];
+    Orders -> Complaints [label="0..1"];
+    StaffAccounts -> Deliveries [label="0..*"];
+    StaffAccounts -> CashHandovers [label="0..*"];
+    StaffAccounts -> Complaints [label="0..*"];
+    Deliveries -> CashHandovers [label="0..1"];
+    Complaints -> Refunds [label="0..1"];
+    Payments -> Refunds [label="0..*"];
+}

@@ -1,0 +1,18 @@
+digraph ModSeqUC2Complaint {
+    graph [rankdir=TB, fontname="Segoe UI", fontsize=10, pad="0.25", nodesep="0.3", ranksep="0.45"];
+    node [shape=box, style=filled, fontname="Segoe UI", fontsize=9.5];
+    edge [fontname="Segoe UI", fontsize=8.5, color="#334155"];
+
+    A [fillcolor="#EFF6FF", label="1. Office Staff\n(Staff/Complaints Review UI)"];
+    B [fillcolor="#FEF3C7", label="2. StaffController\nDecideComplaint(id, approve=true, note)"];
+    C [fillcolor="#EDE9FE", label="3. AppDbContext\nLoad Complaint, Order, Payment, Reviewer StaffAccount"];
+    D [fillcolor="#DCFCE7", label="4. ComplaintService.Approve(complaint, reviewer, payment, now, note)\nVerify OfficeStaff & Open -> Approved, Payment=Refunded, create Refund(Processed)"];
+    E [fillcolor="#DCFCE7", label="5. OrderStateService.Transition(order, Refunded)\nGuard Delivered -> Refunded & set ClosedAt"];
+    F [fillcolor="#EDE9FE", label="6. AppDbContext.SaveChangesAsync()\nPersist Complaint, Refund, Payment, Order"];
+
+    A -> B [label="POST /Staff/DecideComplaint"];
+    B -> C [label="EF Core Include(Order, Refund)"];
+    C -> D [label="Open Complaint + Payment"];
+    D -> E [label="Refund (Processed)"];
+    E -> F [label="SaveChangesAsync()"];
+}

@@ -1,0 +1,51 @@
+classDiagram
+    direction TB
+    namespace Views {
+        class AccountViews
+        class MenuAndOrdersViews
+        class StaffViews
+        class AdminAndReportsViews
+    }
+    namespace Controllers {
+        class AccountController
+        class MenuController
+        class OrdersController
+        class StaffController
+        class AdminController
+        class ReportsController
+    }
+    namespace DomainAndServices {
+        class OrderRules
+        class HubLoadBalancer
+        class PricingService
+        class IPaymentStrategy
+        class ComplaintService
+        class ReportExporter
+    }
+    namespace DataAccess {
+        class IRepository~T~
+        class MenuRepository
+        class OrderRepository
+        class AppDbContext
+    }
+
+    AccountViews --> AccountController
+    MenuAndOrdersViews --> MenuController
+    MenuAndOrdersViews --> OrdersController
+    StaffViews --> StaffController
+    AdminAndReportsViews --> AdminController
+    AdminAndReportsViews --> ReportsController
+
+    OrdersController --> OrderRules
+    OrdersController --> PricingService
+    OrdersController --> HubLoadBalancer
+    OrdersController --> IPaymentStrategy
+    OrdersController --> AppDbContext
+    StaffController --> OrderRules
+    StaffController --> ComplaintService
+    StaffController --> AppDbContext
+    MenuController --> MenuRepository
+    ReportsController --> ReportExporter
+    MenuRepository --> AppDbContext
+    OrderRepository --> AppDbContext
+    IRepository~T~ --> AppDbContext

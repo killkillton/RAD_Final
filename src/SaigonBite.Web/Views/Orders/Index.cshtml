@@ -1,0 +1,4 @@
+@model IReadOnlyList<Order>
+@{ ViewData["Title"] = "My orders"; }
+<div class="page-head"><div><div class="eyebrow">Order history</div><h1>My orders</h1><p>Your SaigonBite orders, all in one place.</p></div><a asp-controller="Menu" asp-action="Index" class="btn btn-coral">Browse menu</a></div>
+<div class="card"><div class="table-responsive"><table class="table align-middle mb-0"><thead><tr><th>Order</th><th>Placed</th><th>Status</th><th>Total</th><th></th></tr></thead><tbody>@foreach (var order in Model){<tr><td><strong>@order.OrderNo</strong></td><td>@order.PlacedAt?.ToLocalTime().ToString("g")</td><td><span class="status-pill status-@order.State.ToString().ToLowerInvariant()">● @order.State</span></td><td><strong>@order.Total.ToString("N0") ₫</strong></td><td><a asp-action="Details" asp-route-id="@order.OrderId" class="btn btn-sm btn-outline-danger">Details</a></td></tr>}</tbody></table></div></div>

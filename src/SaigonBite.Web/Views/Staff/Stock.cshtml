@@ -1,0 +1,9 @@
+@model IReadOnlyList<HubMenuItem>
+@{ ViewData["Title"] = "Stock availability"; var hub = ViewBag.Hub as Hub; }
+<div class="page-head"><div><div class="eyebrow">UC3-S2_Kitchen_Stock_Toggle</div><h1>Menu availability</h1><p>@hub?.Name · Changes update the customer menu instantly.</p></div><a class="btn btn-outline-dark" asp-action="Index">← Incoming queue</a></div>
+@if (!Model.Any()){<div class="card"><div class="card-body text-center py-5"><h2 class="h5">No menu linked to this hub</h2></div></div>}
+@foreach(var brandGroup in Model.GroupBy(x => x.MenuItem?.Brand?.NameEn ?? "Menu items")) {
+    <div class="card mb-3"><div class="card-body"><div class="eyebrow mb-3">@brandGroup.Key</div>
+        @foreach(var row in brandGroup){<div class="stock-row"><div class="food-mini">@(brandGroup.Key.Contains("Green", StringComparison.OrdinalIgnoreCase) ? "🥗" : brandGroup.Key.Contains("Bánh", StringComparison.OrdinalIgnoreCase) ? "🥖" : "🍜")</div><div class="flex-grow-1"><strong>@row.MenuItem?.NameEn</strong><div class="small text-muted">@row.MenuItem?.NameVi · @row.MenuItem?.Price.ToString("N0") ₫</div></div><div class="text-end"><span class="status-pill @(row.Availability == Availability.Available ? "status-ready" : "status-failed")">@(row.Availability == Availability.Available ? "Available" : "Sold Out")</span><div class="small text-muted mt-1">Updated @row.UpdatedAt.ToLocalTime().ToString("HH:mm")</div></div><form asp-action="ToggleStock" method="post"><input type="hidden" name="menuItemId" value="@row.MenuItemId" /><button class="toggle-pill @(row.Availability == Availability.Available ? "on" : "")" aria-label="Toggle @row.MenuItem?.NameEn availability"></button></form></div>}
+    </div></div>
+}

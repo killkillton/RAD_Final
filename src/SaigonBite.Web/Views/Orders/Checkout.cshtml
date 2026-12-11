@@ -1,0 +1,60 @@
+@model CheckoutViewModel
+@{ ViewData["Title"] = "Cart & checkout"; }
+<div class="page-head"><div><div class="eyebrow">UC1-S3_Cart_Checkout</div><h1>Your cart</h1><p>Almost there — great food is on its way.</p></div><div class="language-switch"><a class="active" href="?lang=EN">EN</a><span></span><a href="?lang=VN">VN</a></div></div>
+<form asp-action="Checkout" method="post" id="checkout-form">
+    <div class="row g-4">
+        <div class="col-lg-7">
+            <div class="card mb-3"><div class="card-body"><div class="d-flex justify-content-between align-items-center mb-3"><h2 class="h5 mb-0">Your items</h2><a class="small text-decoration-none" asp-controller="Menu" asp-action="Index">+ Add more</a></div>
+                @if (!Model.MenuItems.Any()) { <p class="text-muted mb-0">No dishes are currently available. <a asp-controller="Menu" asp-action="Index">Browse menu</a></p> }
+                @foreach (var item in Model.MenuItems) {
+                    <div class="d-flex align-items-center gap-3 border-bottom py-3 checkout-item" data-id="@item.MenuItemId" data-price="@item.Price">
+                        <input type="checkbox" class="form-check-input menu-choice" data-id="@item.MenuItemId" aria-label="Select @item.NameEn" />
+                        <div class="flex-grow-1"><strong>@item.NameEn</strong><div class="small text-muted">@(item.Brand?.NameEn)</div></div>
+                        <span class="price">@item.Price.ToString("N0") ₫</span>
+                        <div class="input-group input-group-sm" style="width:98px"><button class="btn btn-outline-secondary quantity-down" type="button" aria-label="Decrease quantity">−</button><input type="number" class="form-control text-center quantity" min="1" max="20" value="1" aria-label="Quantity for @item.NameEn" /><button class="btn btn-outline-secondary quantity-up" type="button" aria-label="Increase quantity">+</button></div>
+                    </div>
+                }
+            </div></div>
+            <div class="card"><div class="card-body"><h2 class="h5 mb-3">Delivery address</h2>
+                <label class="form-label" for="checkoutHub">Delivery hub</label><select class="form-select mb-3" id="checkoutHub" onchange="window.location.href='@Url.Action("Checkout", "Orders")?hubId='+this.value">@foreach(var hub in Model.Hubs){<option value="@hub.HubId" selected="@(hub.HubId == Model.SelectedHubId)">@hub.Name · @hub.OpenTime.ToString("HH:mm")–@hub.CloseTime.ToString("HH:mm")</option>}</select>
+                <input type="hidden" name="hubId" value="@Model.SelectedHubId" />
+                @if (!Model.Addresses.Any()) { <div class="alert alert-warning">Add a delivery address before checkout.</div> }
+                @foreach(var address in Model.Addresses) {
+                    <label class="address-tile d-flex align-items-start gap-3 p-3 mb-2">
+                        <input class="form-check-input mt-1" type="radio" name="addressId" value="@address.AddressId" required checked="@(address == Model.Addresses.FirstOrDefault())" />
+                        <span class="flex-grow-1"><strong>@address.Label @if (address.Label == AddressType.Hotel && !string.IsNullOrEmpty(address.HotelName)){<span>· @address.HotelName / Room @address.RoomNumber</span>}</strong><span class="d-block small text-muted">@address.Street, @address.Ward, @address.District</span></span>
+                        <span class="small text-nowrap">@Model.EstimatedDistanceKm.ToString("0.0") km</span>
+                    </label>
+                }
+                <div class="d-flex justify-content-between small mt-3"><span>Delivery fee · Haversine distance</span><strong>@Model.EstimatedDeliveryFee.ToString("N0") ₫</strong></div>
+            </div></div>
+        </div>
+        <div class="col-lg-5">
+            @if (Model.SelectedHub is not null && Model.ActiveOrders >= Model.SelectedHub.CapacityThreshold) {
+                <div class="alert-busy mb-3"><strong>🔥 @Model.SelectedHub.Name has @Model.ActiveOrders/@Model.SelectedHub.CapacityThreshold active orders</strong><div class="small mt-1">@(Model.QuietHub is null ? "All nearby hubs are currently busy." : $"Switch to {Model.QuietHub.Name} for 15% OFF before voucher!")</div>@if(Model.QuietHub is not null){<a class="small fw-bold" href="@Url.Action("Checkout", "Orders", new { hubId = Model.QuietHub.HubId })">Switch to quieter hub →</a>}</div>
+            }
+            <div class="card mb-3"><div class="card-body"><h2 class="h5 mb-3">Voucher</h2><div class="input-group"><input class="form-control" id="voucherCode" name="voucherCode" placeholder="Enter code · SAIGON20" /><button class="btn btn-outline-dark" id="apply-voucher" type="button">Apply</button></div><small class="text-muted">Try SAIGON20 for a special discount.</small><div class="small mt-2" id="voucher-feedback" role="status"></div></div></div>
+            <div class="card mb-3"><div class="card-body"><h2 class="h5 mb-3">Payment method</h2>
+                <div class="payment-grid">
+                    <label class="payment-tile"><input type="radio" name="method" value="MoMo" checked /><span class="payment-icon">M</span><span>MoMo</span></label>
+                    <label class="payment-tile"><input type="radio" name="method" value="VnPay" /><span class="payment-icon">V</span><span>VNPay</span></label>
+                    <label class="payment-tile"><input type="radio" name="method" value="Card" /><span class="payment-icon">▤</span><span>Card</span></label>
+                    <label class="payment-tile"><input type="radio" name="method" value="PayPal" /><span class="payment-icon">P</span><span>PayPal</span></label>
+                    <label class="payment-tile"><input type="radio" name="method" value="Cod" /><span class="payment-icon">₫</span><span>Cash on delivery</span></label>
+                </div>
+            </div></div>
+            <div class="card"><div class="card-body"><h2 class="h5 mb-3">Price details</h2><div class="price-row"><span>Subtotal</span><strong id="subtotal">0 ₫</strong></div><div class="price-row text-success"><span>Quiet-hub · 15%</span><strong id="quiet-discount">− 0 ₫</strong></div><div class="price-row text-success"><span>Voucher</span><strong>− 0 ₫</strong></div><div class="price-row"><span>Delivery fee</span><strong>@Model.EstimatedDeliveryFee.ToString("N0") ₫</strong></div><hr/><div class="price-row total"><span>Total</span><strong id="total">@Model.EstimatedDeliveryFee.ToString("N0") ₫</strong></div>
+                <div id="selected-items"></div><button class="btn btn-coral w-100 mt-3" type="submit" disabled="@(Model.Addresses.Count == 0 || Model.MenuItems.Count == 0)">Place order · <span id="button-total">@Model.EstimatedDeliveryFee.ToString("N0")</span> ₫</button><p class="small text-center text-muted mt-2 mb-0">Secure checkout · Free cancellation while pending</p>
+            </div></div>
+        </div>
+    </div>
+</form>
+@section Scripts { <script>
+    const cartKey="saigonbite-cart";let cart=JSON.parse(localStorage.getItem(cartKey)||"{}");
+    const money=n=>Math.round(n).toLocaleString("en-US")+" ₫";
+    function updateTotals(){let subtotal=0;document.querySelectorAll(".checkout-item").forEach(row=>{if(row.querySelector(".menu-choice").checked)subtotal+=Number(row.dataset.price)*Number(row.querySelector(".quantity").value||1);});const quiet=subtotal>0&&@Model.IsQuietHub.ToString().ToLowerInvariant()?Math.round(subtotal*.15):0;const fee=@Model.EstimatedDeliveryFee;document.getElementById("subtotal").textContent=money(subtotal);document.getElementById("quiet-discount").textContent="− "+money(quiet);document.getElementById("total").textContent=money(Math.max(0,subtotal-quiet)+fee);document.getElementById("button-total").textContent=Math.max(0,subtotal-quiet+fee).toLocaleString("en-US");}
+    document.getElementById("apply-voucher").addEventListener("click",async()=>{const feedback=document.getElementById("voucher-feedback");const selected=[...document.querySelectorAll(".menu-choice:checked")];const addressId=document.querySelector('[name="addressId"]:checked')?.value;const hubId=document.getElementById("checkoutHub")?.value;const code=document.getElementById("voucherCode").value.trim();if(!selected.length||!addressId||!code){feedback.textContent="Select items, delivery address, and enter a voucher code first.";feedback.className="small mt-2 text-danger";return;}const query=new URLSearchParams({addressId,hubId,voucherCode:code});selected.forEach(choice=>{const row=choice.closest(".checkout-item");query.append("itemIds",choice.dataset.id);query.append("quantities",row.querySelector(".quantity").value);});try{const response=await fetch("@Url.Action("PreviewQuote", "Orders")?"+query.toString());const quote=await response.json();if(!response.ok){feedback.textContent=quote.error||"Unable to apply this voucher.";feedback.className="small mt-2 text-danger";return;}document.getElementById("subtotal").textContent=money(quote.subtotal);document.getElementById("quiet-discount").textContent="− "+money(quote.quietHubDiscount);document.getElementById("total").textContent=money(quote.total);document.getElementById("button-total").textContent=Math.round(quote.total).toLocaleString("en-US");feedback.textContent=code.toUpperCase()+" applied";feedback.className="small mt-2 text-success fw-bold";}catch{feedback.textContent="Unable to reach the voucher service. Try again.";feedback.className="small mt-2 text-danger";}});
+    document.querySelectorAll(".checkout-item").forEach(row=>{const box=row.querySelector(".menu-choice"),qty=row.querySelector(".quantity"),saved=cart[row.dataset.id];if(saved){box.checked=true;qty.value=saved.quantity;}box.addEventListener("change",updateTotals);qty.addEventListener("change",updateTotals);row.querySelector(".quantity-up").addEventListener("click",()=>{qty.value=Math.min(20,Number(qty.value)+1);box.checked=true;updateTotals();});row.querySelector(".quantity-down").addEventListener("click",()=>{qty.value=Math.max(1,Number(qty.value)-1);updateTotals();});});
+    document.getElementById("checkout-form").addEventListener("submit",function(event){const host=document.getElementById("selected-items");host.replaceChildren();let selected=0;document.querySelectorAll(".menu-choice:checked").forEach(choice=>{const row=choice.closest(".checkout-item");[["itemIds",choice.dataset.id],["quantities",row.querySelector(".quantity").value]].forEach(entry=>{const input=document.createElement("input");input.type="hidden";input.name=entry[0];input.value=entry[1];host.appendChild(input);});selected++;});if(!selected){event.preventDefault();alert("Choose at least one menu item.");}});
+    updateTotals();
+</script> }

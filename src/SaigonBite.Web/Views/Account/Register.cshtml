@@ -1,0 +1,36 @@
+@model RegisterViewModel
+@{ ViewData["Title"] = "Create your account"; }
+<div class="row justify-content-center"><div class="col-lg-7">
+    <div class="page-head"><div><div class="eyebrow">UC1-S1_Login_Register</div><h1>Create your SaigonBite account</h1><p>Your favorite Saigon kitchens, one account.</p></div><div class="language-switch"><a class="active" href="?lang=EN">EN</a><span></span><a href="?lang=VN">VN</a></div></div>
+    <div class="card"><div class="card-body p-lg-4">
+        <div class="d-flex gap-2 mb-4"><a class="btn btn-light" asp-action="Login">Sign in</a><span class="btn btn-coral">Create account</span></div>
+        <form asp-action="Register" method="post">
+            <div asp-validation-summary="ModelOnly" class="alert alert-danger"></div>
+            <div class="row g-3">
+                <div class="col-md-6"><label asp-for="FullName" class="form-label">Full name / Họ tên</label><input asp-for="FullName" class="form-control" autocomplete="name" /><span asp-validation-for="FullName" class="text-danger"></span></div>
+                <div class="col-md-6"><label asp-for="Email" class="form-label">Email</label><input asp-for="Email" class="form-control" autocomplete="email" /><span asp-validation-for="Email" class="text-danger"></span></div>
+                <div class="col-12"><label class="form-label">I’m a / Tôi là</label><div class="d-flex gap-2"><label class="choice-card flex-fill"><input asp-for="CustomerType" type="radio" value="Local" checked="@(Model.CustomerType == CustomerType.Local)" /> <strong>Local Customer</strong><small>Mobile number</small></label><label class="choice-card flex-fill"><input asp-for="CustomerType" type="radio" value="Tourist" checked="@(Model.CustomerType == CustomerType.Tourist)" /> <strong>Foreign Tourist</strong><small>Passport & nationality</small></label></div></div>
+                <div class="col-md-6 account-local"><label asp-for="MobileNumber" class="form-label">Mobile number</label><input asp-for="MobileNumber" class="form-control" placeholder="+84 90 123 4567" /><span asp-validation-for="MobileNumber" class="text-danger"></span></div>
+                <div class="col-md-6 account-tourist"><label asp-for="PassportNumber" class="form-label">Passport number</label><input asp-for="PassportNumber" class="form-control" /><span asp-validation-for="PassportNumber" class="text-danger"></span></div>
+                <div class="col-md-6 account-tourist"><label asp-for="Nationality" class="form-label">Nationality</label><input asp-for="Nationality" class="form-control" placeholder="e.g. Australia" /></div>
+                <div class="col-md-6"><label asp-for="Language" class="form-label">Preferred language</label><select asp-for="Language" asp-items="Html.GetEnumSelectList<Language>()" class="form-select"></select></div>
+                <div class="col-md-6"><label asp-for="Password" class="form-label">Password</label><input asp-for="Password" class="form-control" autocomplete="new-password" /><span asp-validation-for="Password" class="text-danger"></span></div>
+                <div class="col-md-6"><label asp-for="ConfirmPassword" class="form-label">Confirm password</label><input asp-for="ConfirmPassword" class="form-control" autocomplete="new-password" /><span asp-validation-for="ConfirmPassword" class="text-danger"></span></div>
+            </div>
+            <hr class="my-4" />
+            <h2 class="h5 mb-1">Address book <span class="text-muted fw-normal">(optional)</span></h2><p class="small text-muted">Save your most-used delivery spots.</p>
+            <div class="row g-3">
+                <div class="col-md-4"><label asp-for="HomeStreet" class="form-label">Home</label><input asp-for="HomeStreet" class="form-control" placeholder="Street address" /></div>
+                <div class="col-md-4"><label asp-for="OfficeStreet" class="form-label">Office</label><input asp-for="OfficeStreet" class="form-control" placeholder="Street address" /></div>
+                <div class="col-md-4"><label asp-for="HotelStreet" class="form-label">Hotel address</label><input asp-for="HotelStreet" class="form-control" placeholder="Street address" /></div>
+                <div class="col-md-6"><label asp-for="HotelName" class="form-label">Hotel name</label><input asp-for="HotelName" class="form-control" placeholder="Hotel Name" /></div>
+                <div class="col-md-6"><label asp-for="RoomNumber" class="form-label">Room number</label><input asp-for="RoomNumber" class="form-control" placeholder="Room / unit" /></div>
+            </div>
+            <button class="btn btn-coral w-100 mt-4" type="submit">Create account <span aria-hidden="true">→</span></button>
+        </form>
+    </div></div>
+</div></div>
+@section Scripts { <script>
+    function updateType(){const tourist=document.querySelector('[name="CustomerType"]:checked')?.value==="Tourist";document.querySelectorAll(".account-local").forEach(x=>x.hidden=tourist);document.querySelectorAll(".account-tourist").forEach(x=>x.hidden=!tourist);document.getElementById("MobileNumber").required=!tourist;document.getElementById("PassportNumber").required=tourist;document.getElementById("Nationality").required=tourist;}
+    document.querySelectorAll('[name="CustomerType"]').forEach(x=>x.addEventListener("change",updateType));updateType();
+</script> }

@@ -1,0 +1,56 @@
+@model ManagerReportViewModel
+@{
+    var printMode = ViewData["PrintMode"] is true;
+    ViewData["Title"] = "Manager reports";
+    var trendValue = Model.ReportType == ReportType.DeliveryPerformance ? (Func<ReportDayPoint, int>)(x => x.Deliveries) : x => x.Orders;
+    var maxTrend = Math.Max(1, Model.Days.Max(trendValue));
+    var maxRevenue = Math.Max(1m, Model.Days.Max(x => x.Revenue));
+    var maxBar = Math.Max(1m, Model.ReportType == ReportType.Sales ? maxRevenue : Model.ReportType == ReportType.Workload ? Model.Days.Max(x => (decimal)x.Orders) : Model.Days.Max(x => (decimal)x.Failures));
+    var points = Model.Days.Select((day, i) => $"{(Model.Days.Count < 2 ? 400 : i * 800d / (Model.Days.Count - 1)):0.0},{160 - trendValue(day) * 140d / maxTrend:0.0}");
+}
+<style>
+    #report-dashboard{display:grid;gap:1.25rem}.report-card{border:1px solid #e6e8ec;border-radius:1rem;background:#fff;box-shadow:0 6px 24px #1720330b}
+    .report-card-body{padding:1.25rem}.kpi-label{font-size:.77rem;text-transform:uppercase;letter-spacing:.06em;color:#6b7280;font-weight:700}
+    .kpi-value{font-size:clamp(1.35rem,3vw,2rem);font-weight:750;color:#18212f;margin:.4rem 0 0}.chart-svg{width:100%;height:auto;min-height:180px}
+    .chart-legend{font-size:.85rem;color:#687386}    .chart-legend span{display:inline-block;width:.65rem;height:.65rem;background:#E85D2A;border-radius:50%;margin-right:.35rem}
+    .report-actions{display:flex;gap:.5rem;flex-wrap:wrap}
+    @@media print{nav,footer,#report-filters,.report-actions{display:none!important}main.container{max-width:none;padding:.25in!important}.report-card{box-shadow:none;break-inside:avoid}.row{--bs-gutter-x:.5rem}}
+</style>
+<div id="report-dashboard">
+    <div class="d-flex flex-wrap justify-content-between align-items-end gap-3">
+        <div><p class="text-uppercase small fw-semibold text-danger mb-1">UC6-S1_Manager_Reports_Dashboard · Operations intelligence</p><h1 class="h2 mb-1">Manager reports</h1><p class="text-muted mb-0">@Model.From.ToString("MMM d, yyyy") – @Model.To.ToString("MMM d, yyyy")</p></div>
+        <div class="report-actions"><a class="btn btn-outline-danger" asp-action="ExportCsv" asp-route-from="@Model.From.ToString("yyyy-MM-dd")" asp-route-to="@Model.To.ToString("yyyy-MM-dd")" asp-route-hubId="@Model.HubId" asp-route-brandId="@Model.BrandId" asp-route-reportType="@Model.ReportType">Export CSV</a><a class="btn btn-danger" asp-action="Print" asp-route-from="@Model.From.ToString("yyyy-MM-dd")" asp-route-to="@Model.To.ToString("yyyy-MM-dd")" asp-route-hubId="@Model.HubId" asp-route-brandId="@Model.BrandId" asp-route-reportType="@Model.ReportType">Print / Export HTML</a>@if(printMode){<button class="btn btn-outline-secondary" onclick="window.print()">Print</button>}</div>
+    </div>
+    <form id="report-filters" method="get" class="report-card report-card-body">
+        <div class="row g-3 align-items-end">
+            <div class="col-sm-6 col-lg-2"><label for="reportType" class="form-label">Report type</label><select id="reportType" name="reportType" class="form-select">@foreach(var type in Enum.GetValues<ReportType>()){<option value="@type" selected="@(Model.ReportType == type)">@(type == ReportType.Workload ? "Hub workload" : type == ReportType.DeliveryPerformance ? "Delivery performance" : "Sales")</option>}</select></div>
+            <div class="col-sm-6 col-lg-2"><label for="from" class="form-label">Date from</label><input id="from" name="from" type="date" class="form-control" value="@Model.From.ToString("yyyy-MM-dd")" /></div>
+            <div class="col-sm-6 col-lg-2"><label for="to" class="form-label">Date to</label><input id="to" name="to" type="date" class="form-control" value="@Model.To.ToString("yyyy-MM-dd")" /></div>
+            <div class="col-sm-6 col-lg-2"><label for="hubId" class="form-label">Hub</label><select id="hubId" name="hubId" class="form-select"><option value="">All hubs</option>@foreach(var hub in Model.Hubs){<option value="@hub.HubId" selected="@(Model.HubId == hub.HubId)">@hub.Name</option>}</select></div>
+            <div class="col-sm-6 col-lg-2"><label for="brandId" class="form-label">Brand</label><select id="brandId" name="brandId" class="form-select"><option value="">All brands</option>@foreach(var brand in Model.Brands){<option value="@brand.BrandId" selected="@(Model.BrandId == brand.BrandId)">@brand.NameEn</option>}</select></div>
+            <div class="col-sm-6 col-lg-2"><button class="btn btn-danger w-100">Apply filters</button></div>
+        </div>
+    </form>
+    <section id="report-kpis" class="row g-3">
+        <div class="col-6 col-xl"><div class="report-card report-card-body h-100"><div class="kpi-label">Total revenue</div><div class="kpi-value">@Model.Revenue.ToString("N0") ₫</div><div class="small text-muted">@Model.Delivered delivered orders</div></div></div>
+        <div class="col-6 col-xl"><div class="report-card report-card-body h-100"><div class="kpi-label">Active hub utilization</div><div class="kpi-value">@Model.ActiveHubUtilization.ToString("0.0")%</div><div class="small text-muted">@Model.Orders orders in period</div></div></div>
+        <div class="col-6 col-xl"><div class="report-card report-card-body h-100"><div class="kpi-label">Avg delivery time</div><div class="kpi-value">@Model.AverageDeliveryMinutes.ToString("0.0") min</div><div class="small text-muted">Completed deliveries</div></div></div>
+        <div class="col-6 col-xl"><div class="report-card report-card-body h-100"><div class="kpi-label">Failure rate</div><div class="kpi-value">@Model.FailureRate.ToString("0.0")%</div><div class="small text-muted">Failed delivery attempts</div></div></div>
+    </section>
+    <div class="row g-3">
+        <section id="revenue-chart" class="col-lg-7"><div class="report-card report-card-body h-100"><div class="d-flex justify-content-between align-items-center mb-3"><h2 class="h5 mb-0">@(Model.ReportType == ReportType.Sales ? "Daily sales trend" : Model.ReportType == ReportType.Workload ? "Daily hub workload" : "Daily delivery trend")</h2><span class="chart-legend"><span></span>@(Model.ReportType == ReportType.DeliveryPerformance ? "Deliveries" : "Orders")</span></div>
+            <svg class="chart-svg" viewBox="0 0 800 190" role="img" aria-label="Daily performance trend"><line x1="0" y1="160" x2="800" y2="160" stroke="#e5e7eb" /><line x1="0" y1="90" x2="800" y2="90" stroke="#f0f1f3" /><polyline fill="none" stroke="#E85D2A" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" points="@string.Join(" ", points)" /></svg>
+            <div class="d-flex justify-content-between small text-muted"><span>@Model.From.ToString("MMM d")</span><span>@Model.To.ToString("MMM d")</span></div>
+        </div></section>
+        <section id="orders-chart" class="col-lg-5"><div class="report-card report-card-body h-100"><h2 class="h5 mb-3">@(Model.ReportType == ReportType.Sales ? "Daily revenue (VND)" : Model.ReportType == ReportType.Workload ? "Orders per day" : "Failed deliveries per day")</h2><div class="d-flex align-items-end gap-1" role="img" aria-label="Daily report bar chart" style="height:190px">
+            @foreach(var day in Model.Days){var value = Model.ReportType == ReportType.Sales ? day.Revenue : Model.ReportType == ReportType.Workload ? (decimal)day.Orders : (decimal)day.Failures;var height = value == 0 ? 2 : Math.Max(4, (double)(value / maxBar) * 170);<div title="@day.Day: @value.ToString("N0") @(Model.ReportType == ReportType.Sales ? "VND" : "orders")" style="flex:1;min-width:2px;height:@(height.ToString("0.0", System.Globalization.CultureInfo.InvariantCulture))px;background:#F5A623;border-radius:4px 4px 0 0"></div>}
+        </div><div class="d-flex justify-content-between small text-muted mt-2"><span>@Model.From.ToString("MMM d")</span><span>@Model.To.ToString("MMM d")</span></div></div></section>
+    </div>
+    <div class="row g-3">
+        <section id="hub-breakdown" class="col-lg-8"><div class="report-card h-100"><div class="report-card-body pb-2"><h2 class="h5 mb-0">Hub breakdown</h2></div><div class="table-responsive"><table class="table table-hover align-middle mb-0"><thead class="table-light"><tr><th>Hub</th><th>Orders</th><th>Delivered</th><th>Revenue</th><th>Average order</th></tr></thead><tbody>
+            @if(Model.HubRows.Count == 0){<tr><td colspan="5" class="text-center text-muted py-4">No orders match these filters.</td></tr>}
+            @foreach(var row in Model.HubRows){<tr><td class="fw-semibold">@row.HubName</td><td>@row.Orders</td><td>@row.Delivered</td><td>@row.Revenue.ToString("N0") VND</td><td>@row.AverageOrder.ToString("N0") VND</td></tr>}
+            </tbody></table></div></div></section>
+        <section class="col-lg-4"><div class="report-card report-card-body h-100"><h2 class="h5 mb-3">Order mix</h2><h3 class="small text-uppercase text-muted">By state</h3>@foreach(var item in Model.StateBreakdown){<div class="d-flex justify-content-between border-bottom py-2"><span>@item.Label</span><strong>@item.Count</strong></div>}<h3 class="small text-uppercase text-muted mt-3">By payment</h3>@foreach(var item in Model.PaymentBreakdown){<div class="d-flex justify-content-between border-bottom py-2"><span>@item.Label</span><strong>@item.Count</strong></div>}</div></section>
+    </div>
+</div>

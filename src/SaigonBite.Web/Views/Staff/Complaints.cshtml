@@ -1,0 +1,17 @@
+@model IReadOnlyList<Complaint>
+@{ ViewData["Title"] = "Complaint review"; var selected = (ComplaintStatus)(ViewBag.SelectedStatus ?? ComplaintStatus.Open); }
+<div class="page-head"><div><div class="eyebrow">UC2-S3_Office_Complaint_Review</div><h1>Complaint review</h1><p>Review customer reports and resolve them fairly.</p></div><span class="status-pill status-pending">@Model.Count in @selected</span></div>
+<div class="complaint-layout">
+    <aside class="card"><div class="card-body"><h2 class="h5">Queue</h2>@foreach(var status in Enum.GetValues<ComplaintStatus>()){<a class="queue-link @(status==selected?"active":"")" asp-action="Complaints" asp-route-status="@status"><span>@status</span><span>›</span></a>}</div></aside>
+    <section>
+        @if(!Model.Any()){<div class="card"><div class="card-body text-center py-5"><h2 class="h5">No @selected.ToString().ToLowerInvariant() complaints</h2><p class="text-muted mb-0">Your review queue is clear.</p></div></div>}
+        @foreach(var complaint in Model){
+            var deliveredAt = complaint.Order?.DeliveredAt;
+            <article class="card mb-3"><div class="card-body"><div class="d-flex justify-content-between align-items-start"><div><span class="eyebrow">Case #@complaint.ComplaintId · Order @complaint.Order?.OrderNo</span><h2 class="h5 mt-1">@complaint.Reason</h2><p class="text-muted small">@complaint.Customer?.FullName · @complaint.SubmittedAt.ToLocalTime().ToString("dd MMM yyyy, HH:mm")</p></div><span class="status-pill @(deliveredAt.HasValue && complaint.SubmittedAt <= deliveredAt.Value.AddHours(2) ? "status-ready" : "status-failed")">@(deliveredAt.HasValue && complaint.SubmittedAt <= deliveredAt.Value.AddHours(2) ? "✓ Within 2-hour window" : "Outside 2-hour window")</span></div>
+            <div class="row g-3"><div class="col-md-6"><img class="proof-image" src="@complaint.PhotoUrl" alt="Customer uploaded photo proof" /></div><div class="col-md-6"><div class="surface p-3 h-100"><div class="eyebrow">Customer report</div><p>@complaint.Description</p><div class="small text-muted">Order total · @complaint.Order?.Total.ToString("N0") ₫<br/>Hub · @complaint.Order?.Hub?.Name</div></div></div></div>
+            @if(complaint.Status == ComplaintStatus.Open){<form asp-action="DecideComplaint" method="post" class="mt-3"><input type="hidden" name="id" value="@complaint.ComplaintId"/><label class="form-label">Decision note</label><textarea class="form-control mb-2" name="note" rows="2" maxlength="500" placeholder="Add a note for the customer"></textarea><div class="d-flex flex-wrap gap-2"><button class="btn btn-coral" type="submit" name="approve" value="true">Approve & process full refund</button><button class="btn btn-outline-danger" type="submit" name="approve" value="false">Reject</button></div></form>}
+            else if(!string.IsNullOrWhiteSpace(complaint.DecisionNote)){<p class="small mt-3 mb-0"><strong>Decision note:</strong> @complaint.DecisionNote</p>}
+            </div></article>
+        }
+    </section>
+</div>

@@ -1,0 +1,19 @@
+sequenceDiagram
+    actor Customer
+    participant View as CheckoutView
+    participant Ctrl as OrdersController
+    participant DB as AppDbContext
+    participant Pricing as PricingService
+    participant State as OrderStateService
+    participant Pay as PaymentService (IPaymentStrategy)
+
+    Customer->>View: Submit checkout (address, items, voucher, paymentMethod)
+    View->>Ctrl: POST /Orders/Checkout
+    Ctrl->>DB: Load Address, eligible HubMenuItems (<=10 km), Voucher, activeCount
+    Ctrl->>Pricing: Quote(lines, distanceKm, quietHub, voucher)
+    Pricing-->>Ctrl: PriceQuote (Subtotal, QuietHubDiscount, VoucherDiscount, Fee, Total)
+    Ctrl->>State: Transition(order, OrderState.Pending)
+    Ctrl->>Pay: PayAsync(method, quote.Total)
+    Pay-->>Ctrl: PaymentResult (Paid or CodPending)
+    Ctrl->>DB: Add(order + payment) & SaveChangesAsync() & Commit
+    Ctrl-->>Customer: Redirect to Orders/Details (Receipt)

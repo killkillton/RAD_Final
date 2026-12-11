@@ -1,0 +1,15 @@
+@model LoginViewModel
+@{ ViewData["Title"] = "Sign in"; }
+<div class="row justify-content-center"><div class="col-lg-5">
+    <div class="page-head"><div><div class="eyebrow">UC1-S1_Login_Register</div><h1>Welcome back</h1><p>Sign in to your SaigonBite account.</p></div><div class="language-switch"><a class="active" href="?lang=EN">EN</a><span></span><a href="?lang=VN">VN</a></div></div>
+    <div class="card"><div class="card-body p-lg-4">
+        <div class="d-flex gap-2 mb-4"><span class="btn btn-coral">Sign in</span><a class="btn btn-light" asp-action="Register">Create account</a></div>
+        <form asp-action="Login" method="post"><input asp-for="ReturnUrl" type="hidden" /><div asp-validation-summary="ModelOnly" class="alert alert-danger"></div>
+            <div class="mb-3"><label asp-for="UserName" class="form-label">Mobile number or email</label><input asp-for="UserName" class="form-control" autocomplete="username" placeholder="+84 90 123 4567 or email" /><span asp-validation-for="UserName" class="text-danger"></span></div>
+            <div class="mb-3"><label asp-for="Password" class="form-label">Password</label><input asp-for="Password" class="form-control" autocomplete="current-password" /><span asp-validation-for="Password" class="text-danger"></span></div>
+            <button class="btn btn-coral w-100" type="submit">Sign in <span aria-hidden="true">→</span></button>
+        </form>
+        <div class="d-flex align-items-center gap-3 my-4"><hr class="flex-grow-1"/><span class="small text-muted">DEMO ACCOUNTS</span><hr class="flex-grow-1"/></div>
+        <div class="small text-muted"><div class="d-flex justify-content-between border-bottom py-2"><span>Customer</span><code>customer@saigonbite.demo</code></div><div class="d-flex justify-content-between border-bottom py-2"><span>Kitchen</span><code>kitchen</code></div><div class="d-flex justify-content-between border-bottom py-2"><span>Shipper</span><code>shipper</code></div><div class="d-flex justify-content-between border-bottom py-2"><span>Office</span><code>office</code></div><div class="d-flex justify-content-between border-bottom py-2"><span>Admin</span><code>admin</code></div><div class="d-flex justify-content-between py-2"><span>Manager</span><code>manager</code></div><div>Password for demo accounts: <code>BiteDemo123!</code></div></div>
+    </div></div>
+</div></div>

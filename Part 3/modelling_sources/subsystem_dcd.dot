@@ -1,0 +1,73 @@
+digraph SubsystemDCD {
+    graph [rankdir=TB, fontname="Segoe UI", fontsize=11, pad="0.25", nodesep="0.35", ranksep="0.55", splines=ortho];
+    node [shape=record, fontname="Segoe UI", fontsize=9.5, style=filled];
+    edge [fontname="Segoe UI", fontsize=8.5, color="#4A5568"];
+
+    subgraph cluster_views {
+        label="Presentation / View Layer (Bootstrap 5 Bilingual EN/VN Razor Views)";
+        style=filled; color="#3B82F6"; fillcolor="#EFF6FF";
+        V_Auth   [fillcolor="#DBEAFE", label="{AccountViews|Login / Register / Profile / Addresses}"];
+        V_Cust   [fillcolor="#DBEAFE", label="{Menu & OrdersViews|Menu/Index / Orders/Checkout / Details}"];
+        V_Staff  [fillcolor="#DBEAFE", label="{StaffViews|Kitchen Queue / Stock / Deliveries / Complaints}"];
+        V_Admin  [fillcolor="#DBEAFE", label="{Admin & ReportViews|Admin/Index / Reports/Index (CSV/HTML)}"];
+    }
+
+    subgraph cluster_ctrl {
+        label="Controller Layer (ASP.NET Core MVC Controllers)";
+        style=filled; color="#D97706"; fillcolor="#FFFBEB";
+        C_Home    [fillcolor="#FEF3C7", label="{HomeController|+ Index()\l+ Error()\l+ AccessDenied()\l}"];
+        C_Account [fillcolor="#FEF3C7", label="{AccountController|+ Register() / Login() / Logout()\l+ Profile() / Addresses()\l}"];
+        C_Menu    [fillcolor="#FEF3C7", label="{MenuController|+ Index(hubId, brandId, q)\l}"];
+        C_Orders  [fillcolor="#FEF3C7", label="{OrdersController|+ Checkout() / PreviewQuote()\l+ Details() / Cancel()\l+ Rate() / Complain()\l}"];
+        C_Staff   [fillcolor="#FEF3C7", label="{StaffController|+ Confirm() / Reject() / Prepare() / Ready()\l+ ToggleStock() / Deliveries() / HandOverCash()\l+ DecideComplaint()\l}"];
+        C_Admin   [fillcolor="#FEF3C7", label="{AdminController|+ Hubs / Brands / MenuItems\l+ Vouchers / Accounts\l}"];
+        C_Reports [fillcolor="#FEF3C7", label="{ReportsController|+ Index(type, from, to)\l+ ExportCsv() / ExportHtml()\l}"];
+    }
+
+    subgraph cluster_domain {
+        label="Domain & Service Layer (Entities, Rules, Strategy, Reports)";
+        style=filled; color="#16A34A"; fillcolor="#F0FDF4";
+        D_Order   [fillcolor="#DCFCE7", label="{Order + OrderRules|11 OrderStates (Draft..Refunded)\l+ AddLine() / ApplyPricing()\l+ Place() / Confirm() / Cancel() / Refund()\l}"];
+        D_Hub     [fillcolor="#DCFCE7", label="{Hub + HubLoadBalancer|+ IsOpenAt()\l+ ActiveOrders()\l+ SuggestQuieterHubs()\l}"];
+        D_Pricing [fillcolor="#DCFCE7", label="{PricingService|+ DistanceKm() [Haversine ≤ 10km]\l+ DeliveryFee() [15k + 5k/started km]\l+ Quote() [min 50k, 15% quiet hub, voucher]\l}"];
+        D_Pay     [fillcolor="#DCFCE7", label="{Payment + IPaymentStrategy|SandboxPaymentStrategy (MoMo/VnPay/Card/PayPal/Cod)\l+ Authorize() / Void() / Refund()\l}"];
+        D_Fulfill [fillcolor="#DCFCE7", label="{Delivery + CashHandover + Complaint + Refund|DeliveryRules / CashHandoverRules\lComplaintService (2h + photo guard)\l}"];
+        D_Report  [fillcolor="#DCFCE7", label="{SalesReport / WorkloadReport / DeliveryReport|+ Generate() / Validate()\l+ ReportExporter.ToCsv() / ToHtml()\l}"];
+    }
+
+    subgraph cluster_data {
+        label="Data Access Layer (EF Core Code-First & Repositories)";
+        style=filled; color="#7C3AED"; fillcolor="#F5F3FF";
+        R_Repo [fillcolor="#EDE9FE", label="{Repositories|IRepository\<T\> / EfRepository\<T\>\lMenuRepository / OrderRepository\l}"];
+        R_Db   [fillcolor="#EDE9FE", label="{AppDbContext (16 DbSets)|Customers (TPH), Addresses, Hubs, StaffAccounts,\lBrands, MenuItems, HubMenuItems, Vouchers,\lOrders, OrderLines, Payments, Deliveries,\lCashHandovers, Ratings, Complaints, Refunds\l}"];
+    }
+
+    V_Auth  -> C_Account;
+    V_Cust  -> C_Menu;
+    V_Cust  -> C_Orders;
+    V_Staff -> C_Staff;
+    V_Admin -> C_Admin;
+    V_Admin -> C_Reports;
+
+    C_Home    -> R_Db;
+    C_Account -> D_Order;
+    C_Account -> R_Db;
+    C_Menu    -> R_Repo;
+    C_Orders  -> D_Order;
+    C_Orders  -> D_Pricing;
+    C_Orders  -> D_Hub;
+    C_Orders  -> D_Pay;
+    C_Orders  -> D_Fulfill;
+    C_Staff   -> D_Order;
+    C_Staff   -> D_Fulfill;
+    C_Admin   -> D_Hub;
+    C_Reports -> D_Report;
+
+    D_Order   -> D_Pay [style=dashed];
+    D_Hub     -> D_Pricing [style=dashed];
+    C_Orders  -> R_Db;
+    C_Staff   -> R_Db;
+    C_Admin   -> R_Db;
+    C_Reports -> R_Db;
+    R_Repo    -> R_Db;
+}

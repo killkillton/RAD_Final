@@ -1,0 +1,52 @@
+@model Order
+@{
+    ViewData["Title"] = $"Order {Model.OrderNo}";
+    var steps = new[] { OrderState.Pending, OrderState.Confirmed, OrderState.Preparing, OrderState.Ready, OrderState.Delivering, OrderState.Delivered };
+    var currentStep = Array.IndexOf(steps, Model.State);
+    var vi = Context.Request.Query["lang"] == "VN" || Context.Request.Cookies["SaigonBite.Lang"] == "VN";
+}
+<div class="page-head"><div><div class="eyebrow">@(Model.State == OrderState.Pending ? "UC1-S4_Order_Receipt" : "UC2-S1_Track_Cancel_Order")</div><h1>@(Model.State == OrderState.Pending ? "You're on the way to delicious" : "Track your order")</h1><p>Order No. <strong>@Model.OrderNo</strong> · @Model.PlacedAt?.ToLocalTime().ToString("dd MMM yyyy, HH:mm")</p></div><span class="status-pill status-@Model.State.ToString().ToLowerInvariant()">● @Model.State</span></div>
+@if (Model.State == OrderState.Pending) { <div class="card mb-4"><div class="card-body d-flex flex-wrap justify-content-between align-items-center gap-3"><div><div class="eyebrow">Order confirmed</div><h2 class="h4 mb-1">Thanks for choosing SaigonBite!</h2><p class="text-muted mb-0">Your kitchen will confirm shortly · Estimated delivery 30–40 min</p></div><a href="#tracking" class="btn btn-coral">Track order ↓</a></div></div> }
+<div class="row g-4">
+    <div class="col-lg-8">
+        <div class="card mb-3" id="tracking"><div class="card-body"><div class="d-flex justify-content-between align-items-center mb-4"><h2 class="h5 mb-0">Live order progress</h2><span class="small text-muted">Hub · @Model.Hub?.Name</span></div>
+            <div class="progress-stepper">@foreach (var step in steps){var stepIndex=Array.IndexOf(steps,step);<div class="progress-step @(currentStep >= stepIndex ? "done" : "")"><span>@step</span></div>}</div>
+            @if (Model.State is OrderState.Failed or OrderState.Rejected or OrderState.Cancelled or OrderState.Refunded) { <div class="alert alert-light mt-3 mb-0">Order @Model.State.ToString().ToLowerInvariant() @if (!string.IsNullOrWhiteSpace(Model.ReasonText)){<span>· @Model.ReasonText</span>}</div> }
+        </div></div>
+        <div class="card mb-3"><div class="card-body"><h2 class="h5 mb-3">Order details</h2>
+            @foreach(var line in Model.Lines){<div class="d-flex justify-content-between py-2 border-bottom"><span>@line.MenuItem?.NameEn <span class="text-muted">× @line.Quantity</span></span><strong>@line.LineTotal().ToString("N0") ₫</strong></div>}
+            <div class="price-row mt-3"><span>Subtotal</span><strong>@Model.Subtotal.ToString("N0") ₫</strong></div>
+            @if(Model.QuietHubDiscount>0){<div class="price-row text-success"><span>Quiet-hub discount</span><strong>− @Model.QuietHubDiscount.ToString("N0") ₫</strong></div>}
+            @if(Model.VoucherDiscount>0){<div class="price-row text-success"><span>Voucher</span><strong>− @Model.VoucherDiscount.ToString("N0") ₫</strong></div>}
+            <div class="price-row"><span>Delivery fee · @Model.DistanceKm.ToString("0.0") km</span><strong>@Model.DeliveryFee.ToString("N0") ₫</strong></div><hr/><div class="price-row total"><span>Total</span><strong>@Model.Total.ToString("N0") ₫</strong></div>
+        </div></div>
+        @if (Model.State == OrderState.Pending) { <form asp-action="Cancel" method="post" class="mb-3"><input type="hidden" name="id" value="@Model.OrderId" /><button class="btn btn-outline-danger" type="submit">Cancel order</button></form> }
+        @if(Model.State == OrderState.Delivered && Model.Rating is null) {
+            <div class="card mb-3"><div class="card-body"><div class="eyebrow">UC2-S2_Rate_Complaint_Form</div><h2 class="h5">How was your order?</h2>
+                <form asp-action="Rate" method="post" class="row g-3"><input type="hidden" name="id" value="@Model.OrderId" />
+                    <div class="col-md-6"><label class="form-label">Food rating</label><select class="form-select" name="foodStars" required><option value="">Select stars</option>@for(var i=5;i>=1;i--){<option value="@i">@i ★</option>}</select></div>
+                    <div class="col-md-6"><label class="form-label">Delivery rating</label><select class="form-select" name="deliveryStars" required><option value="">Select stars</option>@for(var i=5;i>=1;i--){<option value="@i">@i ★</option>}</select></div>
+                    <div class="col-12"><label class="form-label">Comment</label><textarea class="form-control" name="comment" rows="2" maxlength="500" placeholder="Tell us what you loved..."></textarea></div>
+                    <div class="col-12"><button class="btn btn-coral" type="submit">★ Submit rating</button></div>
+                </form>
+            </div></div>
+        }
+        @if(Model.State == OrderState.Delivered && Model.Complaint is null) {
+            <div class="card"><div class="card-body"><h2 class="h5">Need help? <span class="small text-muted fw-normal">Submit complaint within 2h of delivery</span></h2>
+                <form asp-action="Complain" method="post" enctype="multipart/form-data" class="row g-3"><input type="hidden" name="OrderId" value="@Model.OrderId" />
+                    <div class="col-md-4"><label class="form-label">Reason</label><select class="form-select" name="Reason" asp-items="Html.GetEnumSelectList<ComplaintReason>()"></select></div>
+                    <div class="col-md-8"><label class="form-label">Description</label><input class="form-control" name="Description" maxlength="500" required placeholder="Tell us what went wrong" /></div>
+                    <div class="col-12"><label class="form-label">Photo proof · required, JPG/PNG/WebP under 5 MB</label><input class="form-control" type="file" name="Photo" accept="image/jpeg,image/png,image/webp" required /></div>
+                    <div class="col-12"><button class="btn btn-outline-danger" type="submit">Submit complaint</button></div>
+                </form>
+            </div></div>
+        }
+        @if(Model.Rating is not null){<div class="alert alert-light mt-3"><strong>Your rating:</strong> <span class="rating-stars">@(new string('★', Model.Rating.FoodStars))</span> Food · @Model.Rating.DeliveryStars/5 delivery</div>}
+        @if(Model.Complaint is not null){<div class="alert alert-light mt-3"><strong>Complaint status:</strong> @Model.Complaint.Status · @Model.Complaint.Reason</div>}
+    </div>
+    <div class="col-lg-4">
+        <div class="card mb-3"><div class="card-body"><h2 class="h5">Delivery to</h2><p class="mb-1 fw-bold">@Model.Address?.Label</p><p class="text-muted small mb-0">@if(Model.Address?.Label == AddressType.Hotel){<span>@Model.Address.HotelName · Room @Model.Address.RoomNumber<br /></span>}@Model.Address?.Street, @Model.Address?.Ward, @Model.Address?.District</p></div></div>
+        <div class="card"><div class="card-body"><h2 class="h5">Payment summary</h2><div class="price-row"><span>Method</span><strong>@Model.Payment?.Method</strong></div><div class="price-row"><span>Status</span><span class="status-pill status-@Model.Payment?.Status.ToString().ToLowerInvariant()">@Model.Payment?.Status</span></div><hr/><div class="price-row total"><span>Paid / due</span><strong>@Model.Total.ToString("N0") ₫</strong></div></div></div>
+    </div>
+</div>
+<a asp-action="Index" class="btn btn-link mt-3">← Back to orders</a>
