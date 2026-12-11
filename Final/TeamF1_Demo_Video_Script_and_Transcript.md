@@ -1,82 +1,82 @@
-# SaigonBite OFDH Platform — 15-Minute Final Video Script & Transcript
-**Team F1 | RAD Sem01_2627**
-- **524K0033 — Huỳnh Trung Tín** (`UC1: Place an Order`) — ~5 min (`00:00–05:00`)
-- **524K0032 — Trần Minh Nghĩa** (`UC5: Admin Master CRUD`) — ~5 min (`05:00–09:30` + Integration)
-- **524K0006 — Thân Vũ Gia Khiêm** (`UC4: Deliver an Order`) — ~5 min (`09:30–15:00`)
+# Nền Tảng SaigonBite OFDH — Kịch Bản & Lời Thoại Video Demo 15 Phút
+**Nhóm F1 | Môn RAD Sem01_2627**
+- **524K0033 — Huỳnh Trung Tín** (`UC1: Place an Order` / Đặt món) — ~5 phút (`00:00–05:00`)
+- **524K0032 — Trần Minh Nghĩa** (`UC5: Admin Master CRUD` / Quản trị dữ liệu gốc) — ~4,5 phút (`05:00–09:30`)
+- **524K0006 — Thân Vũ Gia Khiêm** (`UC4: Deliver an Order` / Giao hàng & Đóng gói kiểm thử) — ~5,5 phút (`09:30–15:00`)
 
-**Links Referenced On-Screen:**
+**Các liên kết hiển thị trong video:**
 - GitHub Repository: `https://github.com/killkillton/RAD_Final` (`v1.0-part3` / `v1.1-final`)
 - Figma UI Prototype: `https://www.figma.com/design/5OCBYp8DyPmYTNmaNwXfqQ/RAD_Final?node-id=0-1&t=QEz5HSzFoqUAMuNS-1`
 
 ---
 
-## Segment 1 — Team Intro & UC1: Place an Order (`00:00 – 05:00`)
-**Speaker:** `524K0033` — Huỳnh Trung Tín
+## Phần 1 — Giới Thiệu Nhóm & UC1: Place an Order (`00:00 – 05:00`)
+**Người trình bày:** `524K0033` — Huỳnh Trung Tín
 
-### `[00:00 – 01:15]` Opening, Problem & Architecture Overview
-- **[Screen Cue]:** Show Slide 1 (`TeamF1_Presentation_for_SaigonBite.pptx`), then Slide 13 (`subsystem_dcd.png` & `erd_16_tables.png`).
-- **Transcript:**
-  > "Hello Mr. Trung and everyone. We are Team F1 presenting our final submission for the SaigonBite Online Food Delivery Hub platform. SaigonBite operates delivery-only cloud kitchens across Ho Chi Minh City, where each hub cooks for multiple virtual brands. Previously, manual phone and Zalo orders caused peak-hour kitchen overload, inconsistent delivery quotes, poor support for foreign tourists, and end-of-day cash errors.
-  > Together, our three members implemented all six core use cases in a 4-layer ASP.NET Core MVC (.NET 8) application backed by 16 persistent tables in EF Core and SQL Server DDL scripts (`src/sql/`), a 13-screen bilingual Figma prototype, and 40 automated xUnit post-condition tests. Today each member will walk through one flagship use case from analysis and design through Figma UI, test cases, and the live running app."
+### `[00:00 – 01:15]` Mở đầu, Bài toán SaigonBite & Tổng quan Kiến trúc
+- **[Thao tác màn hình]:** Mở Slide 1 (`TeamF1_Presentation_for_SaigonBite.pptx`), sau đó chuyển sang Slide 13 (`subsystem_dcd.png` và `erd_16_tables.png`).
+- **Lời thoại:**
+  > "Xin chào thầy Trung và các bạn. Chúng em là Nhóm F1, hôm nay xin trình bày bài nộp cuối kỳ cho nền tảng SaigonBite Online Food Delivery Hub (OFDH). SaigonBite vận hành các bếp trung tâm chỉ phục vụ giao hàng tại TP. Hồ Chí Minh, nơi mỗi hub nấu cho nhiều thương hiệu ảo. Trước đây, việc nhận đơn thủ công qua điện thoại và Zalo khiến bếp quá tải vào giờ cao điểm, báo phí giao hàng thiếu nhất quán, khách du lịch nước ngoài khó đặt món và việc đối soát tiền mặt cuối ngày dễ sai sót.
+  > Nhóm gồm 3 thành viên đã hoàn thiện cả 6 use case cốt lõi trên kiến trúc ASP.NET Core MVC (.NET 8) 4 tầng kết hợp 16 bảng dữ liệu bền vững trong EF Core và bộ script SQL Server (`src/sql/`), bộ giao diện Figma song ngữ Anh–Việt gồm 13 màn hình, cùng 40 test case tự động xUnit. Trong video 15 phút này, mỗi thành viên sẽ trình bày một use case tiêu biểu từ mô hình phân tích – thiết kế đến Figma UI, test case và chạy thử trực tiếp trên ứng dụng."
 
-### `[01:15 – 02:30]` UC1 Analysis & Design Models (`2.2.1` & `3.1`)
-- **[Screen Cue]:** Open `TeamF1_BRS_SRS_for_SaigonBite.pdf` via PDF bookmarks at **2.2.1 Use Case 1**, showing the Activity Diagram, SSD (`login`, `browseHubs`, `selectHub`, `addItem`, `checkout`, `chooseHub`, `applyVoucher`, `placeOrder`), Order/Payment State Machines (`Draft -> Pending`, `Initiated -> Paid/CodPending/Failed`), and **3.1.5 Final DCD**.
-- **Transcript:**
-  > "For **Use Case 1: Place an Order**, I first defined the pre-conditions—registered Local or Foreign Tourist account only, no guest checkout—and eight post-conditions PC1 through PC8 linked directly to our Order and Payment state machines. At checkout, `PricingService` computes Haversine distance up to 10 km (`15,000 VND` for `<= 3 km`, plus `5,000 VND` per started km) with a `50,000 VND` minimum subtotal. `HubLoadBalancer` checks the `15` active-order busy cutoff (`Confirmed` and `Preparing`) and proposes quieter open hubs within 10 km with a 15% quiet-hub discount applied before at most one voucher. Payment goes through our Strategy pattern (`IPaymentStrategy`) supporting MoMo, VNPay, Card, PayPal, and COD."
+### `[01:15 – 02:30]` Mô hình Phân tích & Thiết kế UC1 (`2.2.1` & `3.1`)
+- **[Thao tác màn hình]:** Mở `TeamF1_BRS_SRS_for_SaigonBite.pdf` qua PDF bookmarks tại mục **2.2.1 Use Case 1**, trình chiếu Activity Diagram, SSD (`login`, `browseHubs`, `selectHub`, `addItem`, `checkout`, `chooseHub`, `applyVoucher`, `placeOrder`), State Machine của Order/Payment (`Draft -> Pending`, `Initiated -> Paid/CodPending/Failed`) và **3.1.5 Final DCD**.
+- **Lời thoại:**
+  > "Với **Use Case 1: Place an Order**, trước hết em xác định các tiền điều kiện — chỉ cho phép khách hàng đã đăng ký (Local hoặc Foreign Tourist), không cho đặt ẩn danh — cùng 8 hậu điều kiện từ PC1 đến PC8 gắn trực tiếp với máy trạng thái của Order và Payment. Khi thanh toán, `PricingService` tính khoảng cách Haversine tối đa 10 km (`15.000 VND` cho `<= 3 km`, cộng `5.000 VND` cho mỗi km bắt đầu tiếp theo) với giá trị đơn tối thiểu `50.000 VND`. `HubLoadBalancer` kiểm tra ngưỡng quá tải `15` đơn đang xử lý (`Confirmed` và `Preparing`) để gợi ý hub lân cận vắng hơn trong bán kính 10 km kèm ưu đãi giảm 15% trước khi áp dụng tối đa một voucher. Thanh toán đi qua Strategy Pattern (`IPaymentStrategy`) hỗ trợ 5 kênh sandbox: MoMo, VNPay, Card, PayPal và COD."
 
-### `[02:30 – 03:30]` UC1 Figma UI & SSD Traceability (`UC1-S1`..`UC1-S4`)
-- **[Screen Cue]:** Open the public Figma file `RAD_Final` and zoom to Row 1 frames `UC1-S1_Login_Register`, `UC1-S2_Browse_Hub_Menu`, `UC1-S3_Cart_Checkout`, `UC1-S4_Order_Receipt`.
-- **Transcript:**
-  > "Here in our Figma file `RAD_Final`, every operation in the UC1 SSD maps directly to a mobile viewport frame (`390x844`): `UC1-S1` separates Local Customer mobile login from Foreign Tourist passport and hotel room registration; `UC1-S2` shows the hub selector, live capacity meter, brand filters, and EN/VN toggle; `UC1-S3` surfaces the busy-hub 15% switch banner, voucher box (`SAIGON20`), itemized breakdown, and the five `IPaymentStrategy` channels; and `UC1-S4` displays the `Pending` order receipt."
+### `[02:30 – 03:30]` Giao diện Figma UC1 & Truy vết từ SSD (`UC1-S1`..`UC1-S4`)
+- **[Thao tác màn hình]:** Mở file Figma công khai `RAD_Final`, phóng to hàng 1 gồm 4 frame `UC1-S1_Login_Register`, `UC1-S2_Browse_Hub_Menu`, `UC1-S3_Cart_Checkout`, `UC1-S4_Order_Receipt`.
+- **Lời thoại:**
+  > "Trên file Figma `RAD_Final`, mỗi thao tác trong SSD của UC1 được ánh xạ 1:1 sang màn hình di động (`390x844`): `UC1-S1` tách biệt đăng ký Local Customer (số điện thoại) và Foreign Tourist (hộ chiếu, quốc tịch, khách sạn); `UC1-S2` hiển thị bộ chọn hub, mức tải hiện tại, bộ lọc thương hiệu và nút chuyển đổi EN/VN; `UC1-S3` hiển thị cảnh báo hub bận kèm ưu đãi -15%, ô nhập mã `SAIGON20`, bảng kê giá chi tiết và 5 kênh thanh toán `IPaymentStrategy`; cuối cùng `UC1-S4` hiển thị hóa đơn xác nhận đơn ở trạng thái `Pending`."
 
-### `[03:30 – 05:00]` UC1 Live App Demo & Post-Condition Tests (`T-01`..`T-08`)
-- **[Screen Cue]:** Switch to the running ASP.NET Core MVC app (`http://localhost:5189`). Toggle `EN | VN`, sign in as `customer@saigonbite.demo` (`BiteDemo123!`), browse `/Menu`, switch hubs, open `/Orders/Checkout`, apply `SAIGON20`, select `MoMo`, submit order, and show `/Orders/Details` receipt. Briefly show `T-01`..`T-08` in `PostConditionTests.cs`.
-- **Transcript:**
-  > "Now looking at our live ASP.NET Core MVC app: I can switch seamlessly between English and Vietnamese with the header toggle, sign in with our seeded local customer account, add items from Saigon Phở House at Hub Bến Thành, apply voucher `SAIGON20`, choose MoMo sandbox payment, and submit. The order transitions cleanly from `Draft` to `Pending`, matching post-conditions PC1–PC4 verified in automated xUnit tests `T-01` through `T-08`. Now I will hand over to Nghĩa for UC5."
-
----
-
-## Segment 2 — UC5: Admin Master CRUD & 16-Table DB (`05:00 – 09:30`)
-**Speaker:** `524K0032` — Trần Minh Nghĩa
-
-### `[05:00 – 06:20]` UC5 Analysis, 16-Table Domain Model & Design (`2.1.7`, `2.2.5`, `3.5`, `4.3.1`)
-- **[Screen Cue]:** Jump via PDF bookmarks to **2.1.7 Domain Class Model**, **2.2.5 Use Case 5**, **3.5.5 Final DCD**, and **4.3.1 Figure 111 (16-Table ERD)** + `src/sql/create_db_and_tables.sql`.
-- **Transcript:**
-  > "Thank you, Tín. I am Trần Minh Nghĩa, Sprint 2 Scrum Master, presenting **Use Case 5: Manage Hubs, Brands, Menu Items, Vouchers, and Accounts**. In Section 2.1.7 and Section 4.3.1, our 16 persistent domain classes map 1:1 to 16 SQL tables—using Table-Per-Hierarchy (`Customers` with `Local` and `Tourist` discriminator), whole-part compositions (`Addresses`, `OrderLines`), and the `HubMenuItems` association table linking hubs and menu items with `Available` or `SoldOut` status.
-  > In UC5's state machines and pre/post-conditions (PC1–PC7), an Admin can create and configure hubs (`08:00–22:00`, threshold `15`), manage bilingual brands and menu items, assign items to hubs, expire vouchers, and deactivate accounts. Crucially, closing a hub is guarded: `Hub.Close(activeOrders)` throws an error if any active orders exist."
-
-### `[06:20 – 07:20]` UC5 Figma UI (`UC5-S1_Admin_Master_CRUD`)
-- **[Screen Cue]:** Zoom to Figma desktop frame `UC5-S1_Admin_Master_CRUD` (`1440x900`).
-- **Transcript:**
-  > "In Figma frame `UC5-S1_Admin_Master_CRUD`, Admin workflows use a 1440x900 desktop workspace with left navigation across Hubs, Brands, Menu items, Hub assignment, Vouchers, and Staff & customers, plus an inline Edit Hub panel showing capacity threshold and operating hours—tracing directly to UC5's `openList`, `submitRecord`, `deactivate`, and `assignToHub` SSD operations."
-
-### `[07:20 – 09:30]` UC5 Live App Demo & Post-Condition Tests (`T-27`..`T-33`)
-- **[Screen Cue]:** Log in as `admin` (`BiteDemo123!`) on `/Admin`. Walk through tabs (`hubs`, `brands`, `menu`, `assignments`, `vouchers`, `staff`, `customers`), create/edit a voucher or toggle a HubMenuItem assignment, demonstrate the close-hub guard on an active hub, and highlight `T-27`..`T-33`.
-- **Transcript:**
-  > "In the live app under `/Admin`, I sign in with the seeded Admin role. Here are all seven master-data tabs: we can create or edit a Hub, update bilingual EN/VN names on Brands and Menu Items, assign items to hubs via `HubMenuItems`, manage `Vouchers`, and deactivate staff or customer accounts. Notice that attempting to close Hub D1 while it has active orders is blocked by our domain rule, whereas an idle hub transitions cleanly to `Closed` and can be reopened—verified by xUnit tests `T-27` through `T-33`. Over to Khiêm for UC4."
+### `[03:30 – 05:00]` Demo trực tiếp ứng dụng MVC & Test hậu điều kiện (`T-01`..`T-08`)
+- **[Thao tác màn hình]:** Chuyển sang ứng dụng ASP.NET Core MVC đang chạy (`http://localhost:5189`). Bấm nút chuyển đổi `EN | VN`, đăng nhập `customer@saigonbite.demo` (`BiteDemo123!`), vào `/Menu`, chọn món, mở `/Orders/Checkout`, nhập mã `SAIGON20`, chọn thanh toán `MoMo`, đặt hàng và xem màn hình `/Orders/Details`. Mở nhanh `PostConditionTests.cs` chỉ các test `T-01`..`T-08`.
+- **Lời thoại:**
+  > "Đây là ứng dụng ASP.NET Core MVC đang chạy thực tế: em có thể chuyển đổi tức thời giữa tiếng Anh và tiếng Việt ngay trên thanh tiêu đề, đăng nhập bằng tài khoản khách hàng demo, thêm món từ Saigon Phở House tại Hub Bến Thành, áp dụng mã `SAIGON20`, chọn MoMo và xác nhận đặt đơn. Hệ thống chuyển đơn từ `Draft` sang `Pending`, đáp ứng đúng các hậu điều kiện PC1–PC4 đã được kiểm chứng qua các test case `T-01` đến `T-08`. Tiếp theo, mời Nghĩa trình bày UC5."
 
 ---
 
-## Segment 3 — UC4: Deliver an Order, Tests & Closing (`09:30 – 15:00`)
-**Speaker:** `524K0006` — Thân Vũ Gia Khiêm
+## Phần 2 — UC5: Admin Master CRUD & Cơ sở dữ liệu 16 Bảng (`05:00 – 09:30`)
+**Người trình bày:** `524K0032` — Trần Minh Nghĩa
 
-### `[09:30 – 10:45]` UC4 Analysis & Design Models (`2.2.4` & `3.4`)
-- **[Screen Cue]:** Jump via PDF bookmarks to **2.2.4 Use Case 4** (Activity Diagram, SSD: `viewReadyOrders`, `acceptOrder`, `releaseDelivery`, `confirmPickup`, `completeDelivery`, `reportFailure`, `handOverCash`, Delivery & CashHandover State Machines) and **3.4.5 Final DCD**.
-- **Transcript:**
-  > "Thank you, Nghĩa. I am Thân Vũ Gia Khiêm, Sprint 3 Scrum Master, presenting **Use Case 4: Deliver an Order**. Once Kitchen Staff mark a confirmed order `Ready` in UC3, shippers assigned to that hub see it in their queue. My UC4 state machines enforce the exact handoff: a `Delivery` starts `Assigned` on `acceptOrder` (and can be `Released` before pickup), moves to `PickedUp` on `confirmPickup`—which transitions the `Order` to `Delivering`—and finishes as either `Completed` (`Order -> Delivered`) or `Failed` (`Order -> Failed`, voiding online payment). For COD orders, completion creates a `CashHandover` entry in `Collected` state, which the shipper can correct, void, or reconcile to `HandedOver` at the end of the day."
+### `[05:00 – 06:20]` Mô hình Phân tích, ERD 16 Bảng & Thiết kế UC5 (`2.1.7`, `2.2.5`, `3.5`, `4.3.1`)
+- **[Thao tác màn hình]:** Chuyển bookmark PDF sang **2.1.7 Domain Class Model**, **2.2.5 Use Case 5**, **3.5.5 Final DCD** và **4.3.1 Figure 111 (ERD 16 bảng)** + mở nhanh `src/sql/create_db_and_tables.sql`.
+- **Lời thoại:**
+  > "Cảm ơn Tín. Em là Trần Minh Nghĩa, Scrum Master của Sprint 2, xin trình bày **Use Case 5: Manage Hubs, Brands, Menu Items, Vouchers and Accounts**. Trong mục 2.1.7 và 4.3.1, toàn bộ 16 lớp bền vững của Domain Model được ánh xạ 1:1 sang 16 bảng SQL — áp dụng chiến lược Table-Per-Hierarchy cho bảng `Customers` (phân biệt `Local` và `Tourist`), quan hệ thành phần cho `Addresses` và `OrderLines`, cùng bảng kết hợp `HubMenuItems` quản lý tình trạng `Available` hoặc `SoldOut` theo từng hub.
+  > Ở UC5 cùng các hậu điều kiện PC1–PC7, Admin có thể tạo và cấu hình hub (giờ mở cửa `08:00–22:00`, ngưỡng `15`), quản lý thương hiệu và món ăn song ngữ, phân bổ món vào hub, vô hiệu hóa/hết hạn voucher và khóa tài khoản. Đặc biệt, thao tác đóng hub được bảo vệ chặt: `Hub.Close(activeOrders)` sẽ từ chối nếu hub vẫn còn đơn đang xử lý."
 
-### `[10:45 – 11:35]` UC4 Figma UI (`UC4-S1`, `UC4-S2`)
-- **[Screen Cue]:** Zoom to Figma Row 2 frames `UC4-S1_Shipper_Ready_Delivery` and `UC4-S2_Shipper_Cash_Handover`.
-- **Transcript:**
-  > "In Figma, `UC4-S1` presents `Ready` orders with Haversine distance, customer address or hotel room number, and one-tap Accept, Pickup, Complete, and Fail actions; `UC4-S2` presents the Rider COD Cash Handover ledger totaling collected cash ready for hub reconciliation."
+### `[06:20 – 07:20]` Giao diện Figma UC5 (`UC5-S1_Admin_Master_CRUD`)
+- **[Thao tác màn hình]:** Phóng to frame desktop `UC5-S1_Admin_Master_CRUD` (`1440x900`) trên Figma.
+- **Lời thoại:**
+  > "Trong Figma frame `UC5-S1_Admin_Master_CRUD`, giao diện Admin được thiết kế ở kích thước desktop `1440x900` với thanh điều hướng bên trái cho Hubs, Brands, Menu items, Hub assignment, Vouchers và Staff & customers, kèm bảng điều chỉnh nhanh Edit Hub — truy vết trực tiếp từ các thao tác SSD `openList`, `submitRecord`, `deactivate` và `assignToHub` của UC5."
 
-### `[11:35 – 13:05]` UC4 Live App Demo + Quick Look at UC6 Reports
-- **[Screen Cue]:** Sign in as `shipper` (`BiteDemo123!`), open `/Staff/Deliveries`, accept the seeded `Ready` COD order (`SB-20261212-0004`), confirm pickup, complete delivery, and open `/Staff/Handover` to show the `Collected` COD entry and click `HandOver`. Briefly sign in as `manager` to show `/Reports` and CSV/HTML export.
-- **Transcript:**
-  > "In the live app, signing in as `shipper` takes me to `/Staff/Deliveries`. Here is our seeded `Ready` COD order `SB-20261212-0004`. I accept the delivery, confirm pickup—moving the order to `Delivering`—and mark it delivered, which automatically records the COD payment as `Collected` and creates a `CashHandover` entry. Opening the Cash Handover tab, I verify the amount and submit `Hand Over to Hub`. And just to show full cross-UC integration, signing in as `manager` on `/Reports` immediately reflects the newly delivered revenue and delivery SLA metrics, ready for CSV or HTML export."
+### `[07:20 – 09:30]` Demo trực tiếp Admin CRUD & Test hậu điều kiện (`T-27`..`T-33`)
+- **[Thao tác màn hình]:** Đăng nhập bằng tài khoản `admin` (`BiteDemo123!`) tại `/Admin`. Chuyển qua các tab (`hubs`, `brands`, `menu`, `assignments`, `vouchers`, `staff`, `customers`), tạo/sửa một voucher hoặc cập nhật phân bổ `HubMenuItem`, minh họa quy tắc chặn đóng hub khi còn đơn hoạt động và chỉ các test `T-27`..`T-33`.
+- **Lời thoại:**
+  > "Trên ứng dụng web tại đường dẫn `/Admin`, em đăng nhập với quyền Admin. Giao diện hiển thị đầy đủ 7 phân hệ dữ liệu gốc: quản lý Hub, Brand, MenuItem song ngữ EN/VN, phân bổ món theo Hub qua `HubMenuItems`, Voucher và tài khoản nhân viên/khách hàng. Khi thử đóng Hub D1 đang có đơn hoạt động, hệ thống chặn lại đúng như thiết kế miền nghiệp vụ, còn với hub không có đơn đang mở thì cho phép đóng sang `Closed` và mở lại bình thường — tất cả đã vượt qua các test case `T-27` đến `T-33`. Mời Khiêm tiếp tục với UC4."
 
-### `[13:05 – 15:00]` Full `dotnet test` Run (40/40), GitHub Release & Closing
-- **[Screen Cue]:** Open terminal in `c:\Users\HOME\Downloads\RAD`, run `dotnet test src/SaigonBite.sln --logger "console;verbosity=normal"` showing **40 / 40 Passed (0.94s)**, show `https://github.com/killkillton/RAD_Final` (`v1.0-part3` and `v1.1-final`), and display Slide 16.
-- **Transcript:**
-  > "Finally, running our full xUnit test suite from the command line executes all 40 post-condition and end-to-end integration tests (`T-01` through `T-40`), including `T-21` to `T-26` for UC4 and `T-39`/`T-40` across all six use cases—passing 40 out of 40 in under one second with zero failures.
-  > All code, SQL scripts, editable UML sources, Figma links, the bookmarked BRS/SRS report, Workbook, Marking Sheet, and tagged releases `v1.0-part3` and `v1.1-final` are published in our GitHub repository. Thank you for watching!"
+---
+
+## Phần 3 — UC4: Deliver an Order, Kiểm thử & Tổng kết (`09:30 – 15:00`)
+**Người trình bày:** `524K0006` — Thân Vũ Gia Khiêm
+
+### `[09:30 – 10:45]` Mô hình Phân tích & Thiết kế UC4 (`2.2.4` & `3.4`)
+- **[Thao tác màn hình]:** Mở bookmark PDF tại **2.2.4 Use Case 4** (Activity Diagram, SSD: `viewReadyOrders`, `acceptOrder`, `releaseDelivery`, `confirmPickup`, `completeDelivery`, `reportFailure`, `handOverCash`, State Machine của Delivery và CashHandover) và **3.4.5 Final DCD**.
+- **Lời thoại:**
+  > "Cảm ơn Nghĩa. Em là Thân Vũ Gia Khiêm, Scrum Master của Sprint 3, xin trình bày **Use Case 4: Deliver an Order**. Khi nhân viên bếp chuyển đơn sang trạng thái `Ready` ở UC3, shipper thuộc hub đó sẽ nhìn thấy đơn trong danh sách chờ giao. Máy trạng thái UC4 kiểm soát chặt quy trình bàn giao: `Delivery` bắt đầu ở `Assigned` khi nhận đơn (`acceptOrder`, có thể nhả đơn `Released` trước khi lấy hàng), chuyển sang `PickedUp` khi xác nhận lấy món (`confirmPickup` đồng thời đưa `Order` sang `Delivering`), và kết thúc ở `Completed` (`Order -> Delivered`) hoặc `Failed` (`Order -> Failed` và hủy thanh toán online). Với đơn COD, khi giao thành công hệ thống tự tạo bản ghi `CashHandover` ở trạng thái `Collected` để shipper sửa số tiền, hủy hoặc nộp quỹ `HandedOver` cuối ngày."
+
+### `[10:45 – 11:35]` Giao diện Figma UC4 (`UC4-S1`, `UC4-S2`)
+- **[Thao tác màn hình]:** Phóng to hai frame di động hàng 2 trên Figma: `UC4-S1_Shipper_Ready_Delivery` và `UC4-S2_Shipper_Cash_Handover`.
+- **Lời thoại:**
+  > "Trên Figma, màn hình `UC4-S1` hiển thị danh sách đơn `Ready` kèm khoảng cách Haversine, địa chỉ nhà/văn phòng hoặc số phòng khách sạn và các nút thao tác Accept, Pickup, Complete, Fail; màn hình `UC4-S2` hiển thị sổ đối soát tiền mặt COD của shipper để nộp lại cho hub."
+
+### `[11:35 – 13:05]` Demo trực tiếp Giao hàng UC4 & Xem nhanh Báo cáo UC6
+- **[Thao tác màn hình]:** Đăng nhập tài khoản `shipper` (`BiteDemo123!`), mở `/Staff/Deliveries`, nhận đơn COD mẫu `SB-20261212-0004` đang ở `Ready`, bấm Confirm Pickup, bấm Complete Delivery để thu COD, rồi sang `/Staff/Handover` bấm `HandOver`. Sau đó đăng nhập nhanh `manager` mở `/Reports` và minh họa nút xuất CSV/HTML.
+- **Lời thoại:**
+  > "Trên ứng dụng thực tế, khi đăng nhập với vai trò `shipper` tại `/Staff/Deliveries`, ta thấy đơn COD `SB-20261212-0004` đang ở trạng thái `Ready`. Em bấm nhận đơn, xác nhận lấy hàng — đơn chuyển sang `Delivering` — và hoàn tất giao hàng, hệ thống tự động ghi nhận thanh toán COD thành `Collected` và tạo dòng `CashHandover`. Sang mục đối soát tiền mặt, em bấm nộp quỹ về hub (`HandedOver`). Để thấy sự tích hợp xuyên suốt cả 6 use case, khi đăng nhập quyền `manager` tại `/Reports`, doanh thu và chỉ số giao hàng của đơn vừa hoàn tất được cập nhật ngay và có thể xuất ra file CSV hoặc bản in HTML."
+
+### `[13:05 – 15:00]` Chạy trực tiếp 40/40 xUnit Tests, GitHub Release & Kết thúc
+- **[Thao tác màn hình]:** Mở terminal tại `c:\Users\HOME\Downloads\RAD`, chạy lệnh `dotnet test src/SaigonBite.sln --logger "console;verbosity=normal"` hiển thị **40 / 40 Passed (0.94s)**, mở trang GitHub `https://github.com/killkillton/RAD_Final` (`v1.0-part3` và `v1.1-final`) và chiếu Slide 16.
+- **Lời thoại:**
+  > "Cuối cùng, khi chạy toàn bộ bộ kiểm thử xUnit từ dòng lệnh, tất cả 40 test case hậu điều kiện và kiểm thử tích hợp (`T-01` đến `T-40`) — bao gồm `T-21` đến `T-26` của UC4 và `T-39`, `T-40` nối liền cả 6 use case — đều đạt 40/40 thành công trong chưa đầy 1 giây với 0 lỗi.
+  > Toàn bộ mã nguồn C#, script SQL, file nguồn sơ đồ UML, link Figma công khai, báo cáo BRS/SRS hoàn chỉnh có bookmark PDF, Team Workbook, Marking Sheet và các bản phát hành gắn thẻ `v1.0-part3`, `v1.1-final` đều đã được đẩy đầy đủ lên GitHub của nhóm. Nhóm F1 xin chân thành cảm ơn thầy và các bạn đã theo dõi!"
