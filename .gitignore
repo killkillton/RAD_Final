@@ -1,6 +1,8 @@
 # Course templates and root working copies (keep local root untouched)
 /RAD_Sem01_2627_*
 /TeamF1_*
+!/TeamF1_RAD_Team_Workbook.xlsx
+!/TeamF1_MarkingSheet.xlsx
 
 # .NET / Visual Studio / EF Core / SQLite
 bin/
