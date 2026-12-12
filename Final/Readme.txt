@@ -24,7 +24,7 @@ Team F1 | RAD Sem01_2627 | Ton Duc Thang University (TDTU)
 - Part 3/   TeamF1_BRS_SRS_for_SaigonBite.docx/.pdf (Complete I-V), TeamF1_Presentation_for_SaigonBite.pptx (16 slides),
             modelling_sources/ (.dot, .mmd, .png), screenshots/, Readme.txt
 - Final/    TeamF1_BRS_SRS_for_SaigonBite.docx/.pdf (Complete I-V + Exec Summary/Conclusions/Appendices),
-            TeamF1_Presentation_for_SaigonBite.pptx (16 slides), TeamF1_Demo_Video_Script_and_Transcript.md, Readme.txt
+            TeamF1_Presentation_for_SaigonBite.pptx (26 slides merged Part 1+2+3), Readme.txt
 - src/      SaigonBite.sln (SaigonBite.Web ASP.NET Core MVC .NET 8 + SaigonBite.Tests xUnit T-01..T-40),
             sql/ (create_db_and_tables.sql + seed_data.sql for 16 persistent tables)
 - Root:     TeamF1_RAD_Team_Workbook.xlsx, TeamF1_MarkingSheet.xlsx

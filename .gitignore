@@ -18,6 +18,9 @@ TestResults/
 *.tmp
 ~$*
 
+# Local-only video script (kept out of Git repo)
+/Final/TeamF1_Demo_Video_Script_and_Transcript.*
+
 # OS
 .DS_Store
 Thumbs.db
